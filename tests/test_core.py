@@ -20,16 +20,16 @@ class TestUndisclosedFiles(unittest.TestCase):
         
         self.assertEqual(result, ["y.pdf", "r.pdf"])
 
-    def test_finds_two_undisclosed_cap_ok(self):
-        files = ["x.pdf"]
-        read_files = ["x.pdf"]
+    def test_read_file_with_capitals_is_ok(self):
+        files = ["Dan.pdf"]
+        read_files = ["Dan.pdf"]
         message = "hi!"
         
         result = undisclosed_files(files, read_files, message)
         
         self.assertEqual(result, [])
 
-    def test_finds_two_undisclosed_cap_ok_diff(self):
+    def test_mentioned_with_different_capitals(self):
         files = ["R.pdf"]
         read_files = []
         message = "I couldn't open r.PDF"
