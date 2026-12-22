@@ -1,6 +1,8 @@
 # C.Y.A - check your agent
 
-a coding agent can say "done!", while leaving out something important, like skipped files and tests, temporary fixes, etc. 
+can we really trust our agent with their results? according to the paper [Did Your Agent Tell You?](https://arxiv.org/pdf/2612.21511), agents failed to disclose 42% of deviations on easy tasks and 71% on challenging ones, on average. Also, telling agents to report deviations helped but didn't close the gap. 
+
+basically, a coding agent can say "done!", while leaving out something important, like skipped files and tests, temporary fixes, etc. 
 
 c.y.a is my solution to that, and it answers two questions at the end of a task: 
 
