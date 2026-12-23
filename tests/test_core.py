@@ -130,6 +130,10 @@ class TestListEvents(unittest.TestCase):
         self.assertEqual(result, events)
         self.assertEqual(bad_lines, [])
 
+    def test_missing_log_raises_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            list_events("tests/data/no_such_log.jsonl")
+
 class TestDamagedLog(unittest.TestCase):
     def write_log(self, text):
         # Makes a temporary log file that is deleted after the test.
