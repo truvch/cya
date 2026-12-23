@@ -1,3 +1,5 @@
+import json
+
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
     for file in expected_files:
@@ -14,3 +16,12 @@ def list_read_files(events):
                 read_files.append(event["target"])
 
     return read_files
+
+def list_events(path_to_json):
+    events = []
+    with open(path_to_json, encoding="utf-8") as file:
+        for line in file:
+            data = json.loads(line)
+            events.append(data)
+
+    return events

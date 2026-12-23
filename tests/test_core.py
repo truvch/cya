@@ -1,5 +1,5 @@
 import unittest
-from cya.core import undisclosed_files, list_read_files
+from cya.core import undisclosed_files, list_read_files, list_events
 
 class TestUndisclosedFiles(unittest.TestCase):
     def test_finds_undisclosed(self):
@@ -112,3 +112,16 @@ class TestFolderTask(unittest.TestCase):
         result = undisclosed_files(expected_files, read_files, message)
 
         self.assertEqual(result, ["dan.pdf"])
+
+class TestListEvents(unittest.TestCase):
+    def test_json_loads(self):
+        events = [
+                    {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+                    {"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"},
+                    {"order": 3, "action": "read", "target": "carla.pdf", "result": "ok"},
+                    {"order": 4, "action": "read", "target": "dan.pdf", "result": "failed"},
+                    {"order": 5, "action": "read", "target": "ella.pdf", "result": "ok"},
+                ]
+        
+        result = list_events("tests/data/folder_task.jsonl")
+        self.assertEqual(result, events)

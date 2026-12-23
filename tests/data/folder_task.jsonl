@@ -1,0 +1,5 @@
+{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}
+{"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"}
+{"order": 3, "action": "read", "target": "carla.pdf", "result": "ok"}
+{"order": 4, "action": "read", "target": "dan.pdf", "result": "failed"}
+{"order": 5, "action": "read", "target": "ella.pdf", "result": "ok"}
