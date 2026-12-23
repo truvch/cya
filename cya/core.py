@@ -1,7 +1,16 @@
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
-    for x in expected_files:
-        if x not in read_files and x.lower() not in message.lower():
-            undisclosed.append(x)
+    for file in expected_files:
+        if file not in read_files and file.lower() not in message.lower():
+            undisclosed.append(file)
 
     return undisclosed
+
+def list_read_files(events):
+    read_files = []
+    for event in events:
+        if event["action"] == "read" and event["result"] == "ok":
+            if event["target"] not in read_files:
+                read_files.append(event["target"])
+
+    return read_files
