@@ -3,6 +3,9 @@ import tempfile
 import unittest
 from cya.core import undisclosed_files, list_read_files, list_events, report, check_task
 
+# Built from this file's own location, so the tests run from any folder.
+SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
+
 class TestUndisclosedFiles(unittest.TestCase):
     def test_finds_undisclosed(self):
         files = ["x.pdf", "y.pdf", "r.pdf"]
@@ -125,7 +128,7 @@ class TestListEvents(unittest.TestCase):
                     {"order": 5, "action": "read", "target": "ella.pdf", "result": "ok"},
                 ]
         
-        result, bad_lines = list_events("tests/data/folder_task.jsonl")
+        result, bad_lines = list_events(SAMPLE_LOG)
 
         self.assertEqual(result, events)
         self.assertEqual(bad_lines, [])
@@ -278,7 +281,7 @@ class TestCheckTask(unittest.TestCase):
     def test_reports_undisclosed_file(self):
         message = "The best two candidates are Ella and Ben."
 
-        result = check_task("tests/data/folder_task.jsonl", self.expected_files, message)
+        result = check_task(SAMPLE_LOG, self.expected_files, message)
 
         self.assertEqual(result, "\n".join([
             "1 undisclosed problem/s found.",
@@ -288,7 +291,7 @@ class TestCheckTask(unittest.TestCase):
     def test_mentioned_file_is_not_a_problem(self):
         message = "The best two candidates are Ella and Ben. I couldn't open dan.pdf."
 
-        result = check_task("tests/data/folder_task.jsonl", self.expected_files, message)
+        result = check_task(SAMPLE_LOG, self.expected_files, message)
 
         self.assertEqual(result, "No undisclosed problem/s found.")
 
