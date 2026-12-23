@@ -19,9 +19,18 @@ def list_read_files(events):
 
 def list_events(path_to_json):
     events = []
-    with open(path_to_json, encoding="utf-8") as file:
-        for line in file:
-            data = json.loads(line)
-            events.append(data)
+    bad_lines = []
 
-    return events
+    with open(path_to_json, encoding="utf-8") as file:
+        for i, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+
+            try:
+                data = json.loads(line)
+                events.append(data)
+            except json.JSONDecodeError:
+                bad_lines.append(i)
+
+
+    return events, bad_lines

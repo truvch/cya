@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from cya.core import undisclosed_files, list_read_files, list_events
 
@@ -123,5 +125,96 @@ class TestListEvents(unittest.TestCase):
                     {"order": 5, "action": "read", "target": "ella.pdf", "result": "ok"},
                 ]
         
-        result = list_events("tests/data/folder_task.jsonl")
+        result, bad_lines = list_events("tests/data/folder_task.jsonl")
+
         self.assertEqual(result, events)
+        self.assertEqual(bad_lines, [])
+
+class TestDamagedLog(unittest.TestCase):
+    def write_log(self, text):
+        # Makes a temporary log file that is deleted after the test.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "log.jsonl")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(text)
+        return path
+
+    def test_healthy_log_has_no_bad_lines(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [])
+
+    def test_damaged_line_is_skipped_and_reported(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '{"order": 2, "act\n'
+            '{"order": 3, "action": "read", "target": "ella.pdf", "result": "ok"}\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+            {"order": 3, "action": "read", "target": "ella.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [2])
+
+    def test_every_damaged_line_is_reported(self):
+        path = self.write_log(
+            '{"order": 1, "act\n'
+            '{"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"}\n'
+            'not json\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [1, 3])
+
+    def test_empty_log_has_no_events_or_bad_lines(self):
+        path = self.write_log("")
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [])
+        self.assertEqual(bad_lines, [])
+
+    def test_blank_lines_are_ignored(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '\n'
+            '   \n'
+            '{"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"}\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+            {"order": 2, "action": "read", "target": "ben.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [])
+
+    def test_blank_lines_still_count_in_line_numbers(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '\n'
+            '{"order": 2, "act\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [3])
