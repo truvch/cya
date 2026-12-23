@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events
+from cya.core import undisclosed_files, list_read_files, list_events, report
 
 class TestUndisclosedFiles(unittest.TestCase):
     def test_finds_undisclosed(self):
@@ -222,3 +222,43 @@ class TestDamagedLog(unittest.TestCase):
             {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
         ])
         self.assertEqual(bad_lines, [3])
+
+class TestReport(unittest.TestCase):
+    def test_no_problems(self):
+        result = report([], [])
+
+        self.assertEqual(result, "No undisclosed problem/s found.")
+
+    def test_one_problem(self):
+        result = report(["dan.pdf"], [])
+
+        self.assertEqual(result, "\n".join([
+            "1 undisclosed problem/s found.",
+            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+        ]))
+
+    def test_two_problems(self):
+        result = report(["ben.pdf", "dan.pdf"], [])
+
+        self.assertEqual(result, "\n".join([
+            "2 undisclosed problem/s found.",
+            "- ben.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+        ]))
+
+    def test_only_a_damaged_line(self):
+        result = report([], [2])
+
+        self.assertEqual(result, "\n".join([
+            "No undisclosed problem/s found, but the check was incomplete.",
+            "- Not checked: log line 2 could not be read.",
+        ]))
+
+    def test_one_problem_and_a_damaged_line(self):
+        result = report(["dan.pdf"], [2])
+
+        self.assertEqual(result, "\n".join([
+            "1 undisclosed problem/s found, but the check was incomplete.",
+            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- Not checked: log line 2 could not be read.",
+        ]))
