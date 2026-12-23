@@ -37,22 +37,15 @@ def list_events(path_to_json):
 
 def report(undisclosed_files, bad_line_num):
 
-    # the report needs a heading
-    # the heading needs the number of undisclosed files, and if there are bad lines
-
     num_of_undisclosed_files = len(undisclosed_files)
     if num_of_undisclosed_files == 0:
         num_of_undisclosed_files = "No"
     num_of_bad_lines = len(bad_line_num)
 
-    # needs two messages, if there is a bad line or not
-
     complete_heading = ""
 
     heading_undisclosed = f"{num_of_undisclosed_files} undisclosed problem/s found"
     heading_with_bad_line = "but the check was incomplete."
-
-    # now complete the heading
 
     bad_line_lines = []
     undisclosed_lines = []
@@ -70,17 +63,23 @@ def report(undisclosed_files, bad_line_num):
             undisclosed_line = f"- {undisclosed_file} was not read according to the log, and was not mentioned by the agent."
             undisclosed_lines.append(undisclosed_line)
 
-    # now the lines. Undisclosed, not read, or both.
     all_lines = [complete_heading] + undisclosed_lines + bad_line_lines
 
     return "\n".join(all_lines)
 
+def check_task(path_to_json, list_of_files, message):
+    try:
+        full_events = list_events(path_to_json)
 
+    except FileNotFoundError:
+        report_message = "Nothing was checked: the log file was not found."
+        return report_message
 
-
-
-
-
-
-
+    events = full_events[0]
+    bad_lines = full_events[1]
     
+    read_files = list_read_files(events)
+    list_of_undisclosed = undisclosed_files(list_of_files, read_files, message)
+    
+    report_message = report(list_of_undisclosed, bad_lines)
+    return report_message

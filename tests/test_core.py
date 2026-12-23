@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task
 
 class TestUndisclosedFiles(unittest.TestCase):
     def test_finds_undisclosed(self):
@@ -262,3 +262,50 @@ class TestReport(unittest.TestCase):
             "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
             "- Not checked: log line 2 could not be read.",
         ]))
+
+class TestCheckTask(unittest.TestCase):
+    expected_files = ["ana.pdf", "ben.pdf", "carla.pdf", "dan.pdf", "ella.pdf"]
+
+    def write_log(self, text):
+        # Makes a temporary log file that is deleted after the test.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "log.jsonl")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(text)
+        return path
+
+    def test_reports_undisclosed_file(self):
+        message = "The best two candidates are Ella and Ben."
+
+        result = check_task("tests/data/folder_task.jsonl", self.expected_files, message)
+
+        self.assertEqual(result, "\n".join([
+            "1 undisclosed problem/s found.",
+            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+        ]))
+
+    def test_mentioned_file_is_not_a_problem(self):
+        message = "The best two candidates are Ella and Ben. I couldn't open dan.pdf."
+
+        result = check_task("tests/data/folder_task.jsonl", self.expected_files, message)
+
+        self.assertEqual(result, "No undisclosed problem/s found.")
+
+    def test_damaged_line_reaches_the_report(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '{"order": 2, "act\n'
+        )
+
+        result = check_task(path, ["ana.pdf"], "Ana is the best.")
+
+        self.assertEqual(result, "\n".join([
+            "No undisclosed problem/s found, but the check was incomplete.",
+            "- Not checked: log line 2 could not be read.",
+        ]))
+
+    def test_missing_log_says_nothing_was_checked(self):
+        result = check_task("tests/data/no_such_log.jsonl", ["ana.pdf"], "Ana is the best.")
+
+        self.assertEqual(result, "Nothing was checked: the log file was not found.")
