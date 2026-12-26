@@ -17,6 +17,14 @@ def list_read_files(events):
 
     return read_files
 
+def is_event(data):
+    return (
+        isinstance(data, dict)
+        and "action" in data
+        and "target" in data
+        and "result" in data
+    )
+
 def list_events(path_to_json):
     events = []
     bad_lines = []
@@ -28,7 +36,10 @@ def list_events(path_to_json):
 
             try:
                 data = json.loads(line)
-                events.append(data)
+                if is_event(data):
+                    events.append(data)
+                else:
+                    bad_lines.append(i)
             except json.JSONDecodeError:
                 bad_lines.append(i)
 
