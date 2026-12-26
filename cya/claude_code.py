@@ -11,6 +11,7 @@ def record_to_event(record):
     event = {}
     event["action"] = record.get("tool_name").lower()
     event["target"] = tool_input.get("file_path")
+    event["prompt_id"] = record.get("prompt_id")
     if record.get("hook_event_name") == "PostToolUse": 
         event["result"] = "ok"
     else:
@@ -26,7 +27,7 @@ def log_path(record):
 def main():
     data = json.load(sys.stdin)
     event = record_to_event(data)
-    path = os.path.expanduser("~/.cya/log.jsonl")
+    path = log_path(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     save_event(event, path)
 

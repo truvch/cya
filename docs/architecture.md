@@ -36,7 +36,7 @@ The recorder is the only piece that depends on a harness. Supporting a new one m
  
 ## The event format
  
-The recorder writes one event per action. These five facts are all the checker knows about it.
+The recorder writes one event per action. These six facts are all the checker knows about it.
  
 | Fact | Question it answers | Example |
 | --- | --- | --- |
@@ -45,8 +45,9 @@ The recorder writes one event per action. These five facts are all the checker k
 | Target | To what? | `test_checkout.py` |
 | Result | Did it work? | `ok` |
 | Details | What exactly happened? | added `@skip` |
+| Prompt | Which user prompt was it for? | `abc1` |
  
-Why all five? Take an agent that says "All tests pass" after this:
+Why all six? Take an agent that says "All tests pass" after this:
  
 ```
 1  ran     tests              failed
@@ -54,7 +55,7 @@ Why all five? Take an agent that says "All tests pass" after this:
 3  ran     tests              ok
 ```
  
-Without the action, line 2 could be a harmless read. Without the order, the edit could have come before the failure. Without the details, it could be a typo fix.
+Without the action, line 2 could be a harmless read. Without the order, the edit could have come before the failure. Without the details, it could be a typo fix. Without the prompt, a read from an earlier request could look like part of this one.
  
 The log is a file because each hook runs as a separate, short-lived program. The file is their shared memory.
  

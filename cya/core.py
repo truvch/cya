@@ -109,4 +109,12 @@ def save_event(event, path_to_log):
     
     with open(path_to_log, "a", encoding="utf-8") as file:
         file.write(f"{json.dumps(event)} \n")
+
+def events_for_prompt(events, prompt_id):
+    new_event = []
+    for event in events:
+        if event.get("prompt_id") == prompt_id:
+            new_event.append(event)
+
+    return new_event
     

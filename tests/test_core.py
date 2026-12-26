@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt
 
 # Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
@@ -407,3 +407,32 @@ class TestSaveEvent(unittest.TestCase):
         save_event(second, self.path)
 
         assert list_events(self.path) == ([first, second], [])
+
+class TestEventsForPrompt(unittest.TestCase):
+    ana = {"action": "read", "target": "ana.pdf", "result": "ok", "prompt_id": "abc1"}
+    ben = {"action": "read", "target": "ben.pdf", "result": "ok", "prompt_id": "abc2"}
+    dan = {"action": "read", "target": "dan.pdf", "result": "failed", "prompt_id": "abc2"}
+
+    def test_keeps_only_that_prompts_events_in_order(self):
+        result = events_for_prompt([self.ana, self.ben, self.dan], "abc2")
+
+        assert result == [self.ben, self.dan]
+
+    def test_no_matching_events_gives_empty_list(self):
+        result = events_for_prompt([self.ana, self.ben], "abc3")
+
+        assert result == []
+
+    def test_event_without_a_prompt_id_does_not_match(self):
+        old = {"action": "read", "target": "old.pdf", "result": "ok"}
+
+        result = events_for_prompt([old, self.ana], "abc1")
+
+        assert result == [self.ana]
+
+    def test_original_list_is_not_changed(self):
+        events = [self.ana, self.ben]
+
+        events_for_prompt(events, "abc1")
+
+        assert events == [self.ana, self.ben]

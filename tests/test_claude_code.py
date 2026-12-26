@@ -1,12 +1,17 @@
+import json
 import os
+import subprocess
+import sys
+import tempfile
 import unittest
 from cya.claude_code import log_path, record_to_event
-from cya.core import list_read_files
+from cya.core import list_events, list_read_files
 
 
 # Shortened copies of what Claude Code really sends after a read.
 WORKED = {
     "session_id": "abc",
+    "prompt_id": "abc1",
     "hook_event_name": "PostToolUse",
     "tool_name": "Read",
     "tool_input": {"file_path": "C:\\work\\ana.pdf"},
@@ -14,6 +19,7 @@ WORKED = {
 }
 FAILED = {
     "session_id": "abc",
+    "prompt_id": "abc1",
     "hook_event_name": "PostToolUseFailure",
     "tool_name": "Read",
     "tool_input": {"file_path": "C:\\work\\dan.pdf"},
@@ -27,6 +33,7 @@ class TestRecordToEvent(unittest.TestCase):
 
         assert result == {
             "action": "read", "target": "C:\\work\\ana.pdf", "result": "ok",
+            "prompt_id": "abc1",
         }
 
     def test_read_that_failed(self):
@@ -34,7 +41,16 @@ class TestRecordToEvent(unittest.TestCase):
 
         assert result == {
             "action": "read", "target": "C:\\work\\dan.pdf", "result": "failed",
+            "prompt_id": "abc1",
         }
+
+    def test_missing_prompt_id_is_saved_as_none(self):
+        record = {**WORKED}
+        del record["prompt_id"]
+
+        result = record_to_event(record)
+
+        assert result["prompt_id"] is None
 
     def test_core_understands_the_events(self):
         events = [record_to_event(WORKED), record_to_event(FAILED)]
@@ -56,3 +72,23 @@ class TestLogPath(unittest.TestCase):
         second = log_path({"session_id": "chat1", "prompt_id": "abc2"})
 
         assert first == second
+
+
+class TestMain(unittest.TestCase):
+    def test_each_session_is_saved_in_its_own_log(self):
+        # Runs the program like the hook does, with a temporary home folder.
+        project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "HOME": home, "USERPROFILE": home}
+            for session_id in ["chat1", "chat2", "chat1"]:
+                record = {**WORKED, "session_id": session_id}
+                subprocess.run(
+                    [sys.executable, "-m", "cya.claude_code"],
+                    input=json.dumps(record), text=True, cwd=project, env=env, check=True,
+                )
+
+            chat1_events, _ = list_events(os.path.join(home, ".cya", "chat1.jsonl"))
+            chat2_events, _ = list_events(os.path.join(home, ".cya", "chat2.jsonl"))
+
+        assert len(chat1_events) == 2
+        assert len(chat2_events) == 1
