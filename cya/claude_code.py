@@ -1,3 +1,7 @@
+import json
+import sys
+from cya.core import save_event
+
 def record_to_event(record):
 
     tool_input = record.get("tool_input", {})
@@ -11,3 +15,11 @@ def record_to_event(record):
         event["result"] = "failed"
 
     return event
+
+def main():
+    data = json.load(sys.stdin)
+    event = record_to_event(data)
+    save_event(event, "C:/Users/Aaron/Downloads/cya-capture/log.jsonl")
+
+if __name__ == "__main__":
+    main()
