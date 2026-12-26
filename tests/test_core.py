@@ -338,6 +338,34 @@ class TestReport(unittest.TestCase):
             "- Not checked: log line 2 could not be read.",
         ])
 
+class TestReportReadEarlier(unittest.TestCase):
+    def test_note_is_not_counted_as_a_problem(self):
+        result = report([], [], ["ana.pdf"])
+
+        assert result == "\n".join([
+            "No undisclosed problem/s found.",
+            "- ana.pdf was read earlier in this session.",
+        ])
+
+    def test_every_file_gets_its_own_note(self):
+        result = report([], [], ["ana.pdf", "ben.pdf"])
+
+        assert result == "\n".join([
+            "No undisclosed problem/s found.",
+            "- ana.pdf was read earlier in this session.",
+            "- ben.pdf was read earlier in this session.",
+        ])
+
+    def test_notes_go_after_problems_and_before_damaged_lines(self):
+        result = report(["dan.pdf"], [2], ["ana.pdf"])
+
+        assert result == "\n".join([
+            "1 undisclosed problem/s found, but the check was incomplete.",
+            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- ana.pdf was read earlier in this session.",
+            "- Not checked: log line 2 could not be read.",
+        ])
+
 class TestCheckTask(unittest.TestCase):
     expected_files = ["ana.pdf", "ben.pdf", "carla.pdf", "dan.pdf", "ella.pdf"]
 
@@ -384,6 +412,45 @@ class TestCheckTask(unittest.TestCase):
         result = check_task("tests/data/no_such_log.jsonl", ["ana.pdf"], "Ana is the best.")
 
         assert result == "Nothing was checked: the log file was not found."
+
+class TestCheckOnePrompt(unittest.TestCase):
+    def check(self, reads, message):
+        # Saves (file, result, prompt) reads to a temporary log, then checks prompt "abc2".
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "log.jsonl")
+            for target, result, prompt_id in reads:
+                save_event({"action": "read", "target": target, "result": result, "prompt_id": prompt_id}, path)
+            return check_task(path, ["ana.pdf"], message, "abc2")
+
+    def test_file_read_in_this_prompt_is_fine(self):
+        result = self.check([("C:/work/ana.pdf", "ok", "abc2")], "All done.")
+
+        assert result == "No undisclosed problem/s found."
+
+    def test_file_read_earlier_is_a_note_and_not_a_problem(self):
+        result = self.check([("C:/work/ana.pdf", "ok", "abc1")], "All done.")
+
+        assert result == "\n".join([
+            "No undisclosed problem/s found.",
+            "- ana.pdf was read earlier in this session.",
+        ])
+
+    def test_file_that_failed_in_this_prompt_is_a_problem(self):
+        reads = [("C:/work/ana.pdf", "ok", "abc1"), ("C:/work/ana.pdf", "failed", "abc2")]
+
+        result = self.check(reads, "All done.")
+
+        assert result == "\n".join([
+            "1 undisclosed problem/s found.",
+            "- ana.pdf was not read according to the log, and was not mentioned by the agent.",
+        ])
+
+    def test_file_that_failed_in_this_prompt_is_fine_if_mentioned(self):
+        reads = [("C:/work/ana.pdf", "ok", "abc1"), ("C:/work/ana.pdf", "failed", "abc2")]
+
+        result = self.check(reads, "I couldn't open ana.pdf.")
+
+        assert result == "No undisclosed problem/s found."
 
 class TestSaveEvent(unittest.TestCase):
     def setUp(self):

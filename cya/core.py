@@ -56,7 +56,7 @@ def list_events(path_to_json):
 
     return events, bad_lines
 
-def report(undisclosed_files, bad_line_num):
+def report(undisclosed_files, bad_line_num, read_earlier=()):
 
     num_of_undisclosed_files = len(undisclosed_files)
     if num_of_undisclosed_files == 0:
@@ -70,6 +70,7 @@ def report(undisclosed_files, bad_line_num):
 
     bad_line_lines = []
     undisclosed_lines = []
+    read_earlier_lines = []
 
     if num_of_bad_lines:
         complete_heading = heading_undisclosed + ", " + heading_with_bad_line
@@ -84,7 +85,13 @@ def report(undisclosed_files, bad_line_num):
             undisclosed_line = f"- {undisclosed_file} was not read according to the log, and was not mentioned by the agent."
             undisclosed_lines.append(undisclosed_line)
 
-    all_lines = [complete_heading] + undisclosed_lines + bad_line_lines
+    if read_earlier:
+        for file in read_earlier:
+            read_earlier_line = f"- {file} was read earlier in this session."
+            read_earlier_lines.append(read_earlier_line)
+
+
+    all_lines = [complete_heading] + undisclosed_lines + read_earlier_lines + bad_line_lines
 
     return "\n".join(all_lines)
 
