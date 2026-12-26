@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads
 
 # Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
@@ -467,6 +467,20 @@ class TestReadEarlier(unittest.TestCase):
 
         assert result == ["ana.pdf"]
 
+    def test_failed_read_in_this_prompt_cancels_the_earlier_read(self):
+        failed_now = {**self.ana, "result": "failed", "prompt_id": "abc2"}
+
+        result = read_earlier(["ana.pdf"], [self.ana, failed_now], "abc2")
+
+        assert result == []
+
+    def test_failed_read_in_an_earlier_prompt_changes_nothing(self):
+        failed_before = {**self.ana, "result": "failed"}
+
+        result = read_earlier(["ana.pdf"], [failed_before, self.ana], "abc2")
+
+        assert result == ["ana.pdf"]
+
     def test_keeps_the_order_and_spelling_of_expected_files(self):
         ben_earlier = {**self.ben, "prompt_id": "abc1"}
         expected_files = ["C:\\work\\ben.pdf", "ana.pdf"]
@@ -474,3 +488,17 @@ class TestReadEarlier(unittest.TestCase):
         result = read_earlier(expected_files, [self.ana, ben_earlier], "abc2")
 
         assert result == ["C:\\work\\ben.pdf", "ana.pdf"]
+
+class TestListFailedReads(unittest.TestCase):
+    ana = {"action": "read", "target": "ana.pdf", "result": "ok"}
+    dan = {"action": "read", "target": "dan.pdf", "result": "failed"}
+    tests = {"action": "ran", "target": "tests", "result": "failed"}
+
+    def test_lists_only_reads_that_failed(self):
+        assert list_failed_reads([self.ana, self.dan, self.tests]) == ["dan.pdf"]
+
+    def test_file_that_failed_twice_is_listed_once(self):
+        assert list_failed_reads([self.dan, self.dan]) == ["dan.pdf"]
+
+    def test_no_failed_reads_gives_empty_list(self):
+        assert list_failed_reads([self.ana]) == []

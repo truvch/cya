@@ -123,10 +123,19 @@ def read_earlier(expected_files, events, prompt_id):
 
     files_read = list_read_files(events)
     events_this_prompt = events_for_prompt(events, prompt_id)
+    files_failed = list_failed_reads(events_this_prompt)
     files_read_this_prompt = list_read_files(events_this_prompt)
 
     for file in expected_files:
-        if not was_read(file, files_read_this_prompt) and was_read(file, files_read):
+        if not was_read(file, files_read_this_prompt) and was_read(file, files_read) and not was_read(file, files_failed):
             files_read_earlier.append(file)
 
     return files_read_earlier
+
+def list_failed_reads(events):
+    failed_reads = []
+    for event in events:
+        if event.get("action") == "read" and event.get("result") == "failed":
+            if event.get("target") not in failed_reads:
+                failed_reads.append(event.get("target"))
+    return failed_reads
