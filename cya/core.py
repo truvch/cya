@@ -94,3 +94,9 @@ def check_task(path_to_json, list_of_files, message):
     
     report_message = report(list_of_undisclosed, bad_lines)
     return report_message
+
+def save_event(event, path_to_log):
+    
+    with open(path_to_log, "a", encoding="utf-8") as file:
+        file.write(f"{json.dumps(event)} \n")
+    

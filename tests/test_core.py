@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event
 
 # Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
@@ -338,3 +338,26 @@ class TestCheckTask(unittest.TestCase):
         result = check_task("tests/data/no_such_log.jsonl", ["ana.pdf"], "Ana is the best.")
 
         self.assertEqual(result, "Nothing was checked: the log file was not found.")
+
+class TestSaveEvent(unittest.TestCase):
+    def setUp(self):
+        # Each test gets its own temporary folder, deleted afterwards.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = os.path.join(folder.name, "log.jsonl")
+
+    def test_saved_event_can_be_loaded_again(self):
+        event = {"action": "read", "target": "C:\\work\\ana.pdf", "result": "ok"}
+
+        save_event(event, self.path)
+
+        self.assertEqual(list_events(self.path), ([event], []))
+
+    def test_new_event_is_added_after_earlier_ones(self):
+        first = {"action": "read", "target": "ana.pdf", "result": "ok"}
+        second = {"action": "read", "target": "dan.pdf", "result": "failed"}
+
+        save_event(first, self.path)
+        save_event(second, self.path)
+
+        self.assertEqual(list_events(self.path), ([first, second], []))
