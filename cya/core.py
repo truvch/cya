@@ -117,4 +117,20 @@ def events_for_prompt(events, prompt_id):
             new_event.append(event)
 
     return new_event
-    
+
+def read_earlier(expected_files, events, prompt_id):
+    files_read_earlier = []
+
+    files_read = list_read_files(events)
+    events_this_prompt = events_for_prompt(events, prompt_id)
+    files_read_this_prompt = []
+
+    for event in events_this_prompt:
+        if "target" in event:
+            files_read_this_prompt.append(event["target"])
+
+    for file in expected_files:
+        if not was_read(file, files_read_this_prompt) and was_read(file, files_read):
+            files_read_earlier.append(file)
+
+    return files_read_earlier

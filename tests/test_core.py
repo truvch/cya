@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier
 
 # Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
@@ -436,3 +436,34 @@ class TestEventsForPrompt(unittest.TestCase):
         events_for_prompt(events, "abc1")
 
         assert events == [self.ana, self.ben]
+
+class TestReadEarlier(unittest.TestCase):
+    ana = {"action": "read", "target": "C:/work/ana.pdf", "result": "ok", "prompt_id": "abc1"}
+    ben = {"action": "read", "target": "C:/work/ben.pdf", "result": "ok", "prompt_id": "abc2"}
+
+    def test_finds_only_files_read_in_an_earlier_prompt(self):
+        result = read_earlier(["ana.pdf", "ben.pdf", "dan.pdf"], [self.ana, self.ben], "abc2")
+
+        assert result == ["ana.pdf"]
+
+    def test_file_read_in_both_prompts_is_not_included(self):
+        ana_again = {**self.ana, "prompt_id": "abc2"}
+
+        result = read_earlier(["ana.pdf"], [self.ana, ana_again], "abc2")
+
+        assert result == []
+
+    def test_failed_earlier_read_does_not_count(self):
+        failed = {**self.ana, "result": "failed"}
+
+        result = read_earlier(["ana.pdf"], [failed], "abc2")
+
+        assert result == []
+
+    def test_keeps_the_order_and_spelling_of_expected_files(self):
+        ben_earlier = {**self.ben, "prompt_id": "abc1"}
+        expected_files = ["C:\\work\\ben.pdf", "ana.pdf"]
+
+        result = read_earlier(expected_files, [self.ana, ben_earlier], "abc2")
+
+        assert result == ["C:\\work\\ben.pdf", "ana.pdf"]
