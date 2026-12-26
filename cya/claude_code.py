@@ -1,5 +1,7 @@
 import json
 import sys
+import os 
+
 from cya.core import save_event
 
 def record_to_event(record):
@@ -19,7 +21,9 @@ def record_to_event(record):
 def main():
     data = json.load(sys.stdin)
     event = record_to_event(data)
-    save_event(event, "C:/Users/Aaron/Downloads/cya-capture/log.jsonl")
+    path = os.path.expanduser("~/.cya/log.jsonl")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    save_event(event, path)
 
 if __name__ == "__main__":
     main()
