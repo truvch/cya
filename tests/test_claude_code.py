@@ -24,18 +24,18 @@ class TestRecordToEvent(unittest.TestCase):
     def test_read_that_worked(self):
         result = record_to_event(WORKED)
 
-        self.assertEqual(result, {
+        assert result == {
             "action": "read", "target": "C:\\work\\ana.pdf", "result": "ok",
-        })
+        }
 
     def test_read_that_failed(self):
         result = record_to_event(FAILED)
 
-        self.assertEqual(result, {
+        assert result == {
             "action": "read", "target": "C:\\work\\dan.pdf", "result": "failed",
-        })
+        }
 
     def test_core_understands_the_events(self):
         events = [record_to_event(WORKED), record_to_event(FAILED)]
 
-        self.assertEqual(list_read_files(events), ["C:\\work\\ana.pdf"])
+        assert list_read_files(events) == ["C:\\work\\ana.pdf"]

@@ -1,11 +1,19 @@
 import json
 import ntpath
 
+def was_read(file, read_files):
+    norm_file = ntpath.normpath(file)
+    for read_file in read_files:
+        norm_read_file = ntpath.normpath(read_file)
+        if ntpath.basename(norm_read_file) == norm_file or norm_read_file == norm_file:
+            return True
+
+    return False
 
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
     for file in expected_files:
-        if file not in read_files and ntpath.basename(file).lower() not in message.lower():
+        if not was_read(file, read_files) and ntpath.basename(file).lower() not in message.lower():
             undisclosed.append(file)
 
     return undisclosed
