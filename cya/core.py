@@ -1,9 +1,11 @@
 import json
+import ntpath
+
 
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
     for file in expected_files:
-        if file not in read_files and file.lower() not in message.lower():
+        if file not in read_files and ntpath.basename(file).lower() not in message.lower():
             undisclosed.append(file)
 
     return undisclosed

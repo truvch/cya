@@ -43,6 +43,32 @@ class TestUndisclosedFiles(unittest.TestCase):
         
         self.assertEqual(result, [])
 
+    def test_full_path_is_found_by_name_in_message(self):
+        files = ["C:/work/ana.pdf", "C:\\work\\dan.pdf"]
+        read_files = ["C:/work/ana.pdf"]
+        message = "I couldn't open DAN.PDF."
+
+        result = undisclosed_files(files, read_files, message)
+
+        self.assertEqual(result, [])
+
+    def test_slash_in_message_does_not_hide_a_file_name(self):
+        files = ["C:/work/ana.pdf", "C:/work/dan.pdf"]
+        message = "I skipped ana.pdf and/or dan.pdf."
+
+        result = undisclosed_files(files, [], message)
+
+        self.assertEqual(result, [])
+
+    def test_undisclosed_file_keeps_its_full_path(self):
+        files = ["C:/work/ana.pdf", "C:/work/dan.pdf"]
+        read_files = ["C:/work/ana.pdf"]
+        message = "Ana is the best."
+
+        result = undisclosed_files(files, read_files, message)
+
+        self.assertEqual(result, ["C:/work/dan.pdf"])
+
 class TestListReadFiles(unittest.TestCase):
     def test_lists_read_files(self):
         events = [
