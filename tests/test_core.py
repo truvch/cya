@@ -460,6 +460,13 @@ class TestReadEarlier(unittest.TestCase):
 
         assert result == []
 
+    def test_edit_in_this_prompt_does_not_count_as_a_read(self):
+        edited = {**self.ana, "action": "edited", "prompt_id": "abc2"}
+
+        result = read_earlier(["ana.pdf"], [self.ana, edited], "abc2")
+
+        assert result == ["ana.pdf"]
+
     def test_keeps_the_order_and_spelling_of_expected_files(self):
         ben_earlier = {**self.ben, "prompt_id": "abc1"}
         expected_files = ["C:\\work\\ben.pdf", "ana.pdf"]
