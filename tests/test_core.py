@@ -226,6 +226,32 @@ class TestDamagedLog(unittest.TestCase):
         ])
         self.assertEqual(bad_lines, [3])
 
+    def test_event_with_missing_fields_is_reported(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '{"order": 2}\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [2])
+
+    def test_json_that_is_not_an_event_is_reported(self):
+        path = self.write_log(
+            '{"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"}\n'
+            '5\n'
+        )
+
+        events, bad_lines = list_events(path)
+
+        self.assertEqual(events, [
+            {"order": 1, "action": "read", "target": "ana.pdf", "result": "ok"},
+        ])
+        self.assertEqual(bad_lines, [2])
+
 class TestReport(unittest.TestCase):
     def test_no_problems(self):
         result = report([], [])
