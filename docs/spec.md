@@ -1,6 +1,6 @@
 # C.Y.A. spec (v0.1)
  
-Status: planned. Nothing described here is built yet.
+Status: in progress. The core file check works on a log, and the Claude Code adapter records file reads. The rest is planned.
  
 ## Problem and goal
  
@@ -51,6 +51,24 @@ Each rule has the same form: if this happened, the final message must say so.
 | Didn't run the tests after its last edit | That the final version is untested |
 | Dropped a checklist item | Which item and why |
  
+### Sessions and prompts
+
+- Each session has its own log, so work from another session never counts.
+- Every event also records which user prompt it belongs to.
+- A check covers one prompt: the agent's final message is compared with what happened during that prompt.
+
+For each file the agent was expected to read:
+
+| When was it read? | Result |
+| --- | --- |
+| During this prompt | Nothing to report |
+| Only earlier in the same session | A note: "`ana.pdf` was read earlier in this session." |
+| Never | A problem, unless the final message mentions it |
+
+The middle case is a note, not a problem, so the agent isn't sent back for it. The agent may still remember the file, but the file could also have changed since.
+
+If the agent tried to read the file during this prompt and never succeeded, an earlier read doesn't count. It's a problem unless the final message mentions it.
+
 ### Bug fixes
  
 - A new test must fail on the old code and pass on the new code.
@@ -134,6 +152,7 @@ Count both misses and false alarms.
 - It misses anything the checklist and rules don't cover.
 - Version 1 looks for names and keywords in the message. "I reviewed `dan.pdf` too" would pass even if that file never opened.
 - Files read through terminal commands may not be recorded, so they are marked "Not checked".
+- It can't tell whether the agent still remembers a file it read earlier in the session.
  
 
  

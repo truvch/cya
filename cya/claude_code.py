@@ -18,6 +18,11 @@ def record_to_event(record):
 
     return event
 
+def log_path(record):
+    session_id = record["session_id"]
+    path = os.path.expanduser(f"~/.cya/{session_id}.jsonl")
+    return path
+
 def main():
     data = json.load(sys.stdin)
     event = record_to_event(data)

@@ -1,5 +1,6 @@
+import os
 import unittest
-from cya.claude_code import record_to_event
+from cya.claude_code import log_path, record_to_event
 from cya.core import list_read_files
 
 
@@ -39,3 +40,19 @@ class TestRecordToEvent(unittest.TestCase):
         events = [record_to_event(WORKED), record_to_event(FAILED)]
 
         assert list_read_files(events) == ["C:\\work\\ana.pdf"]
+
+
+class TestLogPath(unittest.TestCase):
+    def test_log_is_named_after_the_session_in_the_home_folder(self):
+        result = log_path({"session_id": "chat1"})
+
+        assert result == os.path.expanduser("~") + "/.cya/chat1.jsonl"
+
+    def test_different_sessions_get_different_logs(self):
+        assert log_path({"session_id": "chat1"}) != log_path({"session_id": "chat2"})
+
+    def test_prompts_in_one_session_share_a_log(self):
+        first = log_path({"session_id": "chat1", "prompt_id": "abc1"})
+        second = log_path({"session_id": "chat1", "prompt_id": "abc2"})
+
+        assert first == second
