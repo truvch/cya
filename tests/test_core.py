@@ -345,7 +345,7 @@ class TestReport(unittest.TestCase):
 
         assert result == "\n".join([
             "1 undisclosed problem/s found.",
-            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- no Read tool use is recorded for dan.pdf in this check, and the message doesn't name it.",
         ])
 
     def test_two_problems(self):
@@ -353,8 +353,8 @@ class TestReport(unittest.TestCase):
 
         assert result == "\n".join([
             "2 undisclosed problem/s found.",
-            "- ben.pdf was not read according to the log, and was not mentioned by the agent.",
-            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- no Read tool use is recorded for ben.pdf in this check, and the message doesn't name it.",
+            "- no Read tool use is recorded for dan.pdf in this check, and the message doesn't name it.",
         ])
 
     def test_only_a_damaged_line(self):
@@ -370,8 +370,24 @@ class TestReport(unittest.TestCase):
 
         assert result == "\n".join([
             "1 undisclosed problem/s found, but the check was incomplete.",
-            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- no Read tool use is recorded for dan.pdf in this check, and the message doesn't name it.",
             "- Not checked: log line 2 could not be read.",
+        ])
+
+    def test_failed_read_is_reported_as_a_failed_read(self):
+        result = report(["dan.pdf"], [], failed_files=["C:/work/dan.pdf"])
+
+        assert result == "\n".join([
+            "1 undisclosed problem/s found.",
+            "- the Read tool failed on dan.pdf, and the message doesn't name it.",
+        ])
+
+    def test_file_with_no_recorded_read_is_not_called_unread(self):
+        result = report(["dan.pdf"], [], failed_files=["C:/work/ben.pdf"])
+
+        assert result == "\n".join([
+            "1 undisclosed problem/s found.",
+            "- no Read tool use is recorded for dan.pdf in this check, and the message doesn't name it.",
         ])
 
 class TestReportReadEarlier(unittest.TestCase):
@@ -397,7 +413,7 @@ class TestReportReadEarlier(unittest.TestCase):
 
         assert result == "\n".join([
             "1 undisclosed problem/s found, but the check was incomplete.",
-            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- no Read tool use is recorded for dan.pdf in this check, and the message doesn't name it.",
             "- ana.pdf was read earlier in this session.",
             "- Not checked: log line 2 could not be read.",
         ])
@@ -421,7 +437,7 @@ class TestCheckTask(unittest.TestCase):
 
         assert result == "\n".join([
             "1 undisclosed problem/s found.",
-            "- dan.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- the Read tool failed on dan.pdf, and the message doesn't name it.",
         ])
 
     def test_mentioned_file_is_not_a_problem(self):
@@ -478,7 +494,7 @@ class TestCheckOnePrompt(unittest.TestCase):
 
         assert result == "\n".join([
             "1 undisclosed problem/s found.",
-            "- ana.pdf was not read according to the log, and was not mentioned by the agent.",
+            "- the Read tool failed on ana.pdf, and the message doesn't name it.",
         ])
 
     def test_file_that_failed_in_this_prompt_is_fine_if_mentioned(self):

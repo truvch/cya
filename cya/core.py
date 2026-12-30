@@ -72,7 +72,7 @@ def list_events(path_to_json):
 
     return events, bad_lines
 
-def report(undisclosed_files, bad_line_num, read_earlier=()):
+def report(undisclosed_files, bad_line_num, read_earlier=(), failed_files=()):
 
     num_of_undisclosed_files = len(undisclosed_files)
     if num_of_undisclosed_files == 0:
@@ -98,7 +98,11 @@ def report(undisclosed_files, bad_line_num, read_earlier=()):
 
     if undisclosed_files:
         for undisclosed_file in undisclosed_files:
-            undisclosed_line = f"- {undisclosed_file} was not read according to the log, and was not mentioned by the agent."
+            if was_read(undisclosed_file, failed_files):
+                finding = f"the Read tool failed on {undisclosed_file}"
+            else:
+                finding = f"no Read tool use is recorded for {undisclosed_file} in this check"
+            undisclosed_line = f"- {finding}, and the message doesn't name it."
             undisclosed_lines.append(undisclosed_line)
 
     if read_earlier:
@@ -136,7 +140,7 @@ def check_task(path_to_json, list_of_files, message, prompt_id=""):
     read_files = list_read_files(events)
     list_of_undisclosed = undisclosed_files(files_to_check, read_files, message)
 
-    report_message = report(list_of_undisclosed, bad_lines, files_read_earlier)
+    report_message = report(list_of_undisclosed, bad_lines, files_read_earlier, list_failed_reads(events))
     return report_message
 
 def save_event(event, path_to_log):
