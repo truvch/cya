@@ -52,7 +52,7 @@ when publishing rates, include the sample size too, like "0 false alarms in 100 
 ### 0. update the docs
 - bring the architecture doc in line with the actual code
 - update the spec to match this plan, and remove the checklist
-- write down decisions and why they were made in `docs/decisions.md`
+- update the README to match this plan
 
 ### 1. fix the known bugs
 - capitals and relative paths are causing false alarms
@@ -124,6 +124,7 @@ done when each check is `Trusted` or still marked `New`.
 ## not doing
 - judging whether code is correct or well written
 - checklists for approving results
+- flagging added timers or code that catches every error (that means judging code)
 - saying an agent "lied" (there's no way to know intent)
 
 ## later, maybe
