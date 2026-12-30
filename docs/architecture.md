@@ -1,101 +1,86 @@
-# Architecture
- 
-Status: planned. Nothing described here is built yet. For what the tool should do, read the [spec](spec.md).
- 
-## The big picture
- 
-C.Y.A. never relies on the agent's word. It collects its own evidence during the task, then compares that evidence with the agent's final message.
- 
+# architecture
+
+how c.y.a is built. for what it does and where it's going, read the [plan](plan.md).
+
+## the big picture
+
+c.y.a never relies on the agent's word. it keeps its own record, then compares it with the agent's final message.
+
 ```
-        agent works
-             |
-     +-------+--------+
-     v                v
-  Recorder        Snapshots
-  (each action)   (before and after)
-     |                |
-     v                v
-    Log            Changes
-     |                |
-     +-------+--------+
-             v
-          Checker  <---- final message, approved checklist
-             |
-             v
-          Report
+agent works -> recorder -> log -> checker -> report
+                                    ^
+                              final message
 ```
- 
-| Piece | Its one job | What it must not do |
-| --- | --- | --- |
-| Recorder | Turn harness events into our event format | Judge anything |
-| Snapshots | Capture the project before and after | Guess how a change happened |
-| Checker | Compare evidence with the message and checklist | Know which harness was used |
-| Report | Tell the user what was found and what wasn't checked | Hide gaps |
- 
-The recorder is the only piece that depends on a harness. Supporting a new one means writing a new recorder (the "adapter" in the spec) and leaving the rest alone.
- 
-## The event format
- 
-The recorder writes one event per action. These six facts are all the checker knows about it.
- 
-| Fact | Question it answers | Example |
-| --- | --- | --- |
-| Order | When? | `2` |
-| Action | Did what? | `edited` |
-| Target | To what? | `test_checkout.py` |
-| Result | Did it work? | `ok` |
-| Details | What exactly happened? | added `@skip` |
-| Prompt | Which user prompt was it for? | `abc1` |
- 
-Why all six? Take an agent that says "All tests pass" after this:
- 
+
+| piece | its one job | what it must not do | where | status |
+| --- | --- | --- | --- | --- |
+| recorder | turn Claude Code's events into our event format | judge anything | `cya/claude_code.py` | file reads only |
+| log | keep the events, one file per session | hold file contents | `~/.cya/<session_id>.jsonl` | built |
+| checker | compare the log with the final message | know which agent was used | `cya/core.py` | failed or missing reads only |
+| report | say what was found and what wasn't checked | hide gaps | `cya/core.py` | built, not shown to the user yet |
+| Stop hook | run the check when the agent finishes | decide anything itself | `cya/claude_code.py` | planned, step 2 |
+| snapshots | catch file changes the recorder missed | guess how a change happened | - | planned, step 8 |
+
+only the recorder and the Stop hook know about Claude Code. supporting another agent means writing those two again and leaving the core alone.
+
+## how a read gets recorded
+
+1. the agent uses the Read tool.
+2. Claude Code runs `python -m cya.claude_code` and sends it the details as JSON. this happens for reads that worked (`PostToolUse`) and reads that failed (`PostToolUseFailure`).
+3. the recorder adds one line to that session's log.
+
+each hook is a separate, short-lived program, so the log file is their shared memory.
+
+## the event format
+
+one JSON object per line:
+
+```json
+{"action": "read", "target": "C:\\work\\ana.pdf", "prompt_id": "abc1", "result": "ok"}
 ```
-1  ran     tests              failed
-2  edited  test_checkout.py   ok      added @skip
-3  ran     tests              ok
-```
- 
-Without the action, line 2 could be a harmless read. Without the order, the edit could have come before the failure. Without the details, it could be a typo fix. Without the prompt, a read from an earlier request could look like part of this one.
- 
-The log is a file because each hook runs as a separate, short-lived program. The file is their shared memory.
- 
-## When the recorder can't tell
- 
-A command like `python cleanup.py` can do things the recorder never sees.
- 
-- Unknown actions are recorded as `unknown`, never dropped.
-- Snapshots show which project files changed, whatever caused it.
-- Anything still unexplained is listed in the report as not checked.
-- Commands known to be harmless, such as `ls`, are left out of that list so real gaps stand out.
- 
-Example top line:
- 
-> No undisclosed problems found. 4 commands not fully checked.
- 
-## Forgetful and sneaky agents
- 
-A forgetful agent leaves something out. A sneaky agent hides it, for example by putting commands in a script, running it and deleting it. C.Y.A. aims to handle both, in layers.
- 
-| Layer | What it adds | What it's good against |
-| --- | --- | --- |
-| 1. Log and snapshots | Two separate sources of evidence | Forgetful agents, simple hiding |
-| 2. Suspicious patterns | Flags scripts the agent wrote and ran, and any attempt to touch the log, hooks or checklist | Common tricks |
-| 3. Isolation | Runs the agent in a sandbox, with the evidence kept outside its reach | Agents that tamper with the evidence |
- 
-Version 1 covers layers 1 and 2. Layer 3 comes later.
- 
-**The main weakness until layer 3:** the agent runs with the same access as the user, so it could change the log itself. Layer 2 can catch some attempts, but it can't rule them out. Version 1 must not claim to stop a determined agent.
- 
-## Privacy
- 
-- Everything stays on the user's computer. C.Y.A. has no accounts, no tracking and no uploads.
-- Logs are stored in the user's home folder, outside the project, so they can't be committed by accident.
-- Logs are plain text. The user can read or delete them at any time.
-- Logs may contain private code or secrets from the agent's work, so treat them as private files.
-- When the agent is sent back, the message names the problem but never quotes file contents, because the agent's provider will see it.
- 
-## Still undecided
- 
-- How to snapshot files that Git ignores
-- What layer 3 uses, and how it works on Windows
- 
+
+| field | meaning |
+| --- | --- |
+| `action` | what the agent did. only `read` for now |
+| `target` | the file it was done to |
+| `result` | `ok` or `failed` |
+| `prompt_id` | which user prompt it belongs to. `null` if Claude Code didn't send one |
+
+- order isn't saved as a field. new events go at the end, so the line order is the order they were recorded.
+- a line without `action`, `target` and `result` can't be used, and the report says which line it was.
+
+planned: edits, test runs, other commands and `unknown`, plus simple facts like "added a test skip" (steps 3 and 4). spotting those facts is the only reading of content the recorder does, and the content is never saved.
+
+## how a check works
+
+`check_task` takes the log, a list of expected files, the final message and a prompt id.
+
+- read during this prompt: nothing to report
+- read only in another prompt: a note
+- not read, or only failed during this prompt: reported, unless the message has the file's name
+- no prompt id: the whole log is checked
+- no log file: "Nothing was checked"
+
+known bugs are in step 1 of the plan.
+
+## what the recorder can't see
+
+- reads done through terminal commands
+- anything a script does while it runs
+
+the report must never treat "not in the log" as "didn't happen".
+
+## privacy
+
+now: the log has file paths, results and prompt ids. no contents, no error messages. it's plain text on the user's computer, outside the project, and nothing is uploaded. logs are never deleted automatically yet.
+
+planned: the privacy rules in step 3 of the plan, before edits and commands are recorded.
+
+## agents that hide things
+
+c.y.a is built for agents that forget or leave things out, not ones that fight it. the agent has the same access as the user, so it could edit the log. step 8 looks for signs of that but can't rule it out. only a sandbox could, and that's not planned yet.
+
+## still undecided
+
+- how to snapshot files that git ignores
+- which programs count as "can't run tests" (step 4)
