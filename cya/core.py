@@ -1,11 +1,19 @@
 import json
 import ntpath
 
+def is_same_file(path, other_path):
+    # The longer path must end with the whole shorter one: docs/ana.pdf is C:/work/docs/ana.pdf.
+    norm_path = ntpath.normpath(path).lower()
+    norm_other = ntpath.normpath(other_path).lower()
+    return (
+        norm_path == norm_other
+        or norm_path.endswith("\\" + norm_other)
+        or norm_other.endswith("\\" + norm_path)
+    )
+
 def was_read(file, read_files):
-    norm_file = ntpath.normpath(file).lower()
     for read_file in read_files:
-        norm_read_file = ntpath.normpath(read_file).lower()
-        if ntpath.basename(norm_read_file) == norm_file or norm_read_file == norm_file:
+        if is_same_file(file, read_file):
             return True
 
     return False

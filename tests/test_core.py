@@ -98,6 +98,21 @@ class TestUndisclosedFiles(unittest.TestCase):
 
         assert result == []
 
+    def test_relative_path_matches_a_full_path_that_was_read(self):
+        result = undisclosed_files(["docs/ana.pdf"], ["C:\\work\\docs\\ana.pdf"], "All done.")
+
+        assert result == []
+
+    def test_full_path_matches_a_relative_path_that_was_read(self):
+        result = undisclosed_files(["C:\\work\\docs\\ana.pdf"], ["docs/ana.pdf"], "All done.")
+
+        assert result == []
+
+    def test_relative_path_does_not_match_part_of_a_folder_name(self):
+        result = undisclosed_files(["docs/ana.pdf"], ["C:\\work\\mydocs\\ana.pdf"], "All done.")
+
+        assert result == ["docs/ana.pdf"]
+
 class TestListReadFiles(unittest.TestCase):
     def test_lists_read_files(self):
         events = [
