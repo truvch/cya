@@ -9,14 +9,7 @@ c.y.a is my solution to that. it keeps its own record of what the agent did, com
 1. what the agent left out
 2. what the agent said that the record doesn't back up
 
-it checks evidence, not whether the code is correct. the evidence is a log of what the agent did, written automatically after each action instead of by the agent itself:
-
-- files it tried to read, and whether that worked
-- files it edited (planned)
-- tests it ran, and whether they passed (planned)
-- other commands it ran, and whether they worked (planned)
-
-the log stays on your computer and never includes what's inside your files. when it can't settle something, c.y.a says so instead of guessing.
+it checks evidence from a log of what the agent did, not whether the code is correct. 
 
 the idea comes from [Did Your Agent Tell You?](https://arxiv.org/pdf/2612.21511), which measures how often agents leave deviations out of their messages.
 
