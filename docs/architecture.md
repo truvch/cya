@@ -44,7 +44,7 @@ fields:
 - `result` - `ok` or `failed`
 - `prompt_id` - which user prompt it belongs to, or `null` if Claude Code didn't send one
 
-order isn't stored as a field. new events just get appended, so line order is the order they happened. if a line is missing `action`, `target`, or `result` (or isn't valid JSON), it gets skipped and the report notes the line number.
+order isn't stored as a field. new events just get appended, so line order is the order they were recorded, which can differ slightly when things happen at the same time. if a line is missing `action`, `target`, or `result` (or isn't valid JSON), it gets skipped and the report notes the line number.
 
 planned (steps 3 and 4): edits, test runs, other commands, `unknown`, and simple facts like "added a test skip". checking for those facts is the only time the recorder looks at content, and the content itself never gets saved.
 
@@ -53,8 +53,8 @@ planned (steps 3 and 4): edits, test runs, other commands, `unknown`, and simple
 `check_task` takes the log path, a list of expected files, the final message, and an optional prompt id.
 
 - read during this prompt: nothing to report
-- read in an earlier prompt (and didn't fail in this one): adds a note
-- not read, or failed during this prompt: reported, unless the message mentions the file's name
+- read only in another prompt (and didn't fail in this one): adds a note. the code doesn't check which prompt came first
+- not read, or every read during this prompt failed: reported, unless the message mentions the file's name
 - no prompt id given: checks the whole log
 - log file missing: returns "Nothing was checked: the log file was not found."
 
