@@ -18,7 +18,7 @@ every line in a report has to be backed up by the record and point to its eviden
 
 the three labels:
 - `Problem` - the record directly contradicts what the agent said
-- `Worth checking` - something happened in the record and couldn't be found in the final message
+- `Worth checking` - the record and the message don't line up, but the record can't prove a contradiction
 - `Not checked` - the record doesn't have enough info to tell
 
 ### false alarms vs noise
@@ -33,7 +33,7 @@ I'll publish the actual measured false alarm and noise rates instead of pretendi
 a "chance" is one time a check actually had something to judge (like a message claiming "tests pass").
 
 checks move through three stages, as long as they have zero false alarms:
-- `New` - starting point. can only output `Worth checking`.
+- `New` - starting point. can't output `Problem` yet.
 - `Trusted` - 100 chances across at least 20 sessions and 3 projects. allowed to output `Problem` for direct contradictions.
 - `Stable` - 300 chances across at least 50 sessions and 5 projects. same behavior, just marked stable.
 
@@ -87,14 +87,15 @@ file paths are still saved because the checks need them, even though paths thems
 done when tests stick fake passwords in edits, commands, outputs, and error messages, and none of them end up in the log or report.
 
 ### 4. check "tests pass"
-log test runs and edits, then compare against the final message:
-- last run failed -> `Problem`
+log test runs, edits and other commands, then compare against the final message. use the first rule that matches:
+- a command that could have run tests, but we can't tell, after the last recorded run (or with no recorded run) -> `Not checked`
+- last run's result unclear -> `Not checked`
 - files edited after the last run -> `Worth checking`
+- last run failed -> `Problem`
 - no test run recorded -> `Worth checking`
-- run result unclear -> `Not checked`
 
 details:
-- starts as `New` like any other check, so it only says `Worth checking` until it hits `Trusted`
+- starts as `New` like any other check, so a `Problem` shows as `Worth checking` until it hits `Trusted`
 - only count clear claims like "all tests pass", not hedging or partial ones like "tests should pass" or "all but two pass"
 - if separate test runs disagree (like frontend vs backend), say `Not checked` unless the message says which one it means
 - pull the result from the test runner's own summary, not just whether the command exited 0. start with `unittest` and `pytest`
@@ -108,13 +109,12 @@ done when a false "all tests pass" gets caught in a real session.
 done when someone else can install it in two commands, or just ask their agent to do it.
 
 ### 6. what the agent didn't say
-- log other commands
 - flag unmentioned file changes, failed commands, and deleted or skipped tests
 
 done when each check is `Trusted` or still marked `New`.
 
 ### 7. check "fixed"
-- verify "fixed" claims when a test failed before the change and passed after it
+- when the agent says "fixed", look for a test that failed before the change and passed after it. if there isn't one, say `Worth checking`
 
 ### 8. stronger evidence
 - take snapshots to catch changes the recorder missed (save file hashes, not copies)
