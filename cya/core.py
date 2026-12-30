@@ -182,11 +182,22 @@ def list_failed_reads(events):
                 failed_reads.append(event.get("target"))
     return failed_reads
 
+def list_unresolved_reads(events):
+    # Only a read that worked after the failure clears it.
+    unresolved = []
+    for i, event in enumerate(events, start=1):
+        failed_files = list_failed_reads([event])
+        read_later = list_read_files(events[i:])
+        for file in failed_files:
+            if not was_read(file, read_later) and file not in unresolved:
+                unresolved.append(file)
+
+    return unresolved
+
 def unnamed_failed_reads(events, message):
-    read_files = list_read_files(events)
     unnamed = []
-    for file in list_failed_reads(events):
-        if not was_read(file, read_files) and not is_named(file, message):
+    for file in list_unresolved_reads(events):
+        if not is_named(file, message):
             unnamed.append(file)
 
     return unnamed

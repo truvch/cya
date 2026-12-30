@@ -533,6 +533,11 @@ class TestCheckFailedReads(unittest.TestCase):
 
         assert self.check(reads, "All done.") == self.nothing_to_flag
 
+    def test_read_that_worked_before_the_failure_does_not_hide_it(self):
+        reads = [("C:/work/dan.pdf", "ok", "abc2"), ("C:/work/dan.pdf", "failed", "abc2")]
+
+        assert self.check(reads, "All done.") == self.dan_failed
+
     def test_failed_read_of_a_folder_ending_in_a_slash_uses_the_folder_name(self):
         result = self.check([("C:\\work\\docs\\", "failed", "abc2")], "All done! Here are the results.")
 
