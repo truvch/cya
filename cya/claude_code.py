@@ -25,7 +25,8 @@ def log_path(record):
     return path
 
 def main():
-    data = json.load(sys.stdin)
+    # buffer gives the raw bytes, which json reads as UTF-8 on every system.
+    data = json.load(sys.stdin.buffer)
     event = record_to_event(data)
     path = log_path(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)

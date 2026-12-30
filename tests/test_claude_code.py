@@ -92,3 +92,19 @@ class TestMain(unittest.TestCase):
 
         assert len(chat1_events) == 2
         assert len(chat2_events) == 1
+
+    def test_input_is_read_as_utf8(self):
+        # The last byte of a curly quote does not exist in the usual Windows encoding.
+        target = "C:\\work\\\u201cana\u201d.pdf"
+        record = {**WORKED, "tool_input": {"file_path": target}}
+        project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "HOME": home, "USERPROFILE": home, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}
+            subprocess.run(
+                [sys.executable, "-m", "cya.claude_code"],
+                input=json.dumps(record, ensure_ascii=False).encode("utf-8"), cwd=project, env=env, check=True,
+            )
+
+            events, _ = list_events(os.path.join(home, ".cya", "abc.jsonl"))
+
+        assert events[0]["target"] == target
