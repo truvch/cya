@@ -1,154 +1,130 @@
-# Plan
+# plan
 
-## What C.Y.A. is
+## what c.y.a is
 
-C.Y.A. checks what a coding agent tells you against a record of what it did. It verifies evidence, not whether the code is correct.
+c.y.a checks what a coding agent tells you against a record of what it actually did. it's primarily about checking evidence and not whether the code itself is good or right.
 
-**Main user:** someone who builds with coding agents and can read code, but doesn't have time to check everything the agent did.
+it's mainly for people who build with coding agents and can read code who just don't have time to manually verify everything the agent touched.
 
-It looks in both directions:
+it checks in both directions:
+- stuff the agent left out (it's in the record, missing from the final message)
+- stuff the agent can't back up (it's in the final message, not supported by the record)
 
-- **What the agent didn't say:** something in the record is missing from the final message.
-- **What the agent can't back up:** something in the final message isn't supported by the record.
+## accuracy rules
 
-## Accuracy rule
+a false alarm is worse than missing something.
 
-A false alarm costs more than a miss.
+every line in a report has to be backed up by the record and point to its evidence. if the record can't settle something, just say `Not checked`.
 
-- Every line in a report must be provable from the record, and show its evidence.
-- If the record can't settle something, the report says "Not checked".
+the three labels:
+- `Problem` - the record directly contradicts what the agent said
+- `Worth checking` - something happened in the record and couldn't be found in the final message
+- `Not checked` - the record doesn't have enough info to tell
 
-| Label | Meaning |
-| --- | --- |
-| Problem | The record directly contradicts the message |
-| Worth checking | It happened, and we couldn't find it in the message |
-| Not checked | The record can't settle it |
+### false alarms vs noise
 
-### False alarms and noise
+- false alarm: a report line that's flat-out wrong, or claims more than the record actually proves. target is zero. treat every false alarm as a bug, write a failing test, and fix it.
+- noise: a line that's technically true, just redundant because the agent's message already made it clear. target is low (it'll never be zero). track it, and tweak or drop checks that get too noisy.
 
-- **False alarm:** a report line that is untrue, or claims more than the record proves.
-- **Noise:** a line that is true, but tells the user something the message already made clear.
+I'll publish the actual measured false alarm and noise rates instead of pretending it's always right.
 
-| | Target | What we do about it |
-| --- | --- | --- |
-| False alarm | Zero | Treat it as a bug: write a failing test, then fix it |
-| Noise | Low, never zero | Measure it, and change or drop checks that make too much |
+### earning trust for each check
 
-We publish the measured false alarm and noise rates. We never claim to be always right.
+a "chance" is one time a check actually had something to judge (like a message claiming "tests pass").
 
-### When a check can be trusted
+checks move through three stages, as long as they have zero false alarms:
+- `New` - starting point. can only output `Worth checking`.
+- `Trusted` - 100 chances across at least 20 sessions and 3 projects. allowed to output `Problem` for direct contradictions.
+- `Stable` - 300 chances across at least 50 sessions and 5 projects. same behavior, just marked stable.
 
-A **chance** is one time a check had something to judge, such as a message that says "tests pass".
+a human reviews every line a check outputs. if a check triggers a false alarm, it drops back to `New` and the count restarts on new sessions after the fix. changing how a check decides also resets the count.
 
-| Stage | Needed, with zero false alarms | What it can say |
-| --- | --- | --- |
-| New | Nothing yet | "Worth checking" only |
-| Trusted | 100 chances, from at least 20 sessions and 3 projects | "Problem", for direct contradictions |
-| Stable | 300 chances, from at least 50 sessions and 5 projects | Same, and we call it stable |
+when publishing rates, include the sample size too, like "0 false alarms in 100 chances, so the true rate could still be up to ~3%."
 
-- A person reviews every line the check reports.
-- After a false alarm, the check goes back to New. The count restarts with new sessions once it's fixed.
-- Changing how a check decides also restarts its count.
-- We publish the count with the rate: "0 false alarms in 100 chances, so the true rate could be up to about 3%."
+## keeping reports short
 
-## Reports save time
+- if there's nothing to flag, keep it to one line (still noting what wasn't checked).
+- order: `Problem` first, then `Worth checking`, then `Not checked`.
+- every finding should point to its evidence (the file, command, test run, etc.).
 
-- One line when there's nothing to look at, including what wasn't checked.
-- Problems first, then "Worth checking", then "Not checked".
-- Each finding points to its evidence, such as the file, command or test run.
+## steps
 
-## Steps
+### 0. update the docs
+- bring the architecture doc in line with the actual code
+- update the spec to match this plan, and remove the checklist
+- write down decisions and why they were made in `docs/decisions.md`
 
-### 0. Update the docs
+### 1. fix the known bugs
+- capitals and relative paths are causing false alarms
+- `joana.pdf` gets matched as a mention of `ana.pdf`
+- reports say a file "was not read" when all the record really shows is that the Read tool failed or wasn't used
 
-- Match the architecture doc to the code.
-- Match the spec to this plan, and remove the checklist.
-- Record decisions and reasons in `docs/decisions.md`.
+### 2. first real report
+- show the report using the Stop hook's `systemMessage` (tested Dec 31, 2026: shows up right away in the terminal, collapsed in the desktop app)
+- put the most important finding on the first line
+- flag failed file reads that aren't named in the final message
 
-### 1. Fix the known mistakes
+done when the damaged `dan.pdf` case works in a real session.
 
-- Capitals and relative paths cause false alarms.
-- `joana.pdf` counts as a mention of `ana.pdf`.
-- Reports say a file "was not read" when the record only shows that the Read tool failed or wasn't used.
+### 3. privacy (before logging edits and commands)
+basic rule: save the fact, never the content.
 
-### 2. First real report
+- Read: save file path + result. never file contents.
+- Edit: save file path + result + facts like "added a test skip". never the old or new text.
+- Test run: save test tool + result + failure count. never the full command or output.
+- Other command: save program name (like `curl`) + result. never arguments or output.
 
-- Show the report with the Stop hook's `systemMessage`. Tested on 31 December 2026: visible at once in the terminal, collapsed in the desktop app.
-- Put the most important finding on the first line.
-- Report failed file reads that the message doesn't name.
+a few more rules:
+- if a command can't be parsed safely, log it as `unknown`
+- don't save error messages either, since they can leak secrets
+- reports follow the same rule
+- logs stay local on the user's machine and auto-delete after 30 days (`cya clear` wipes them sooner)
+- keep trust counts separate, with no file names or commands
+- tests only use made-up logs, never real ones
 
-**Done when:** the damaged `dan.pdf` example works in a real session.
+file paths are still saved because the checks need them, even though paths themselves can be private.
 
-### 3. Privacy, before recording edits and commands
+done when tests stick fake passwords in edits, commands, outputs, and error messages, and none of them end up in the log or report.
 
-**Rule:** save the fact, never the content.
+### 4. check "tests pass"
+log test runs and edits, then compare against the final message:
+- last run failed -> `Problem`
+- files edited after the last run -> `Worth checking`
+- no test run recorded -> `Worth checking`
+- run result unclear -> `Not checked`
 
-| Action | Saved | Never saved |
-| --- | --- | --- |
-| Read | File path, result | File contents |
-| Edit | File path, result, and facts such as "added a test skip" | Old or new text |
-| Test run | Test tool, result, number of failures | Full command, output |
-| Other command | Program name such as `curl`, and result | Arguments, output |
+details:
+- starts as `New` like any other check, so it only says `Worth checking` until it hits `Trusted`
+- only count clear claims like "all tests pass", not hedging or partial ones like "tests should pass" or "all but two pass"
+- if separate test runs disagree (like frontend vs backend), say `Not checked` unless the message says which one it means
+- pull the result from the test runner's own summary, not just whether the command exited 0. start with `unittest` and `pytest`
+- when a `Trusted` check finds a `Problem`, send the agent back once to fix its message. the notice still shows c.y.a's own text
 
-- If a command can't be read safely, save it as `unknown`.
-- Error messages aren't saved, because they can contain secrets too.
-- Reports follow the same rule.
-- Logs stay on the user's computer and are deleted after 30 days. `cya clear` deletes them sooner.
-- Trust counts are kept separately, with no file names or commands.
-- Tests use made-up logs, never real ones.
+done when a false "all tests pass" gets caught in a real session.
 
-File paths are saved because the checks need them, and a path can be private too.
+### 5. easy to install
+- wrap it as a pip package with `cya install`, `cya status`, and `cya uninstall`
 
-**Done when:** tests put fake passwords in edits, commands, outputs and error messages, and none of them reach the log or the report.
+done when someone else can install it in two commands, or just ask their agent to do it.
 
-### 4. Check "tests pass"
+### 6. what the agent didn't say
+- log other commands
+- flag unmentioned file changes, failed commands, and deleted or skipped tests
 
-Record test runs and edits, then compare them with the message.
+done when each check is `Trusted` or still marked `New`.
 
-| The record shows | Report |
-| --- | --- |
-| The last run failed | Problem |
-| Files were edited after the last run | Worth checking |
-| No test run was recorded | Worth checking |
-| A run whose result isn't clear | Not checked |
+### 7. check "fixed"
+- verify "fixed" claims when a test failed before the change and passed after it
 
-- Like any new check, it only says "Worth checking" until it's Trusted.
-- Only clear claims count, such as "all tests pass". "Tests should pass" and "all but two pass" don't.
-- If separate test runs disagree, such as frontend and backend, say "Not checked" unless the message says which it means.
-- Take the result from the test tool's own summary, not from whether the whole command succeeded. Start with `unittest` and `pytest`.
-- When a Trusted check finds a Problem, send the agent back once to correct its message. The notice still shows C.Y.A.'s own text.
+### 8. stronger evidence
+- take snapshots to catch changes the recorder missed (save file hashes, not copies)
+- look for signs the log was tampered with
+- add a report page that opens in the browser
 
-**Done when:** a false "all tests pass" is caught in a real session.
+## not doing
+- judging whether code is correct or well written
+- checklists for approving results
+- saying an agent "lied" (there's no way to know intent)
 
-### 5. Easy to install
-
-- Make a pip package with `cya install`, `cya status` and `cya uninstall`.
-
-**Done when:** someone else can install it with two commands, or by asking their agent.
-
-### 6. What the agent didn't say
-
-- Record other commands.
-- Report unmentioned file changes, failed commands, and deleted or skipped tests.
-
-**Done when:** each check is Trusted or still marked New.
-
-### 7. Check "fixed"
-
-- Check "fixed" for a test that failed before the change and passed after it.
-
-### 8. Stronger evidence
-
-- Take snapshots, to catch changes the recorder misses. Save file fingerprints (hashes), not copies.
-- Look for signs that the log was changed.
-- Add a report page that opens in the browser.
-
-## Not doing
-
-- Judging whether code is correct or well written.
-- Checklists for approving results.
-- Claiming that an agent lied. We can't know what it intended.
-
-## Later, maybe
-
-Other agents, an app window, and a sandbox.
+## later, maybe
+other agents, an app window, and a sandbox.
