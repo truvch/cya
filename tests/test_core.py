@@ -1,7 +1,7 @@
 import os
 import tempfile
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_failed_reads
 
 # Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
@@ -503,6 +503,60 @@ class TestCheckOnePrompt(unittest.TestCase):
         result = self.check(reads, "I couldn't open ana.pdf.")
 
         assert result == "No undisclosed problem/s found."
+
+class TestCheckFailedReads(unittest.TestCase):
+    nothing_to_flag = "nothing to flag. checked: failed file reads"
+    dan_failed = "Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it."
+
+    def check(self, reads, message, extra_text=""):
+        # Saves (file, result, prompt) reads and any extra text to a temporary log, then checks prompt "abc2".
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "log.jsonl")
+            for target, result, prompt_id in reads:
+                save_event({"action": "read", "target": target, "result": result, "prompt_id": prompt_id}, path)
+            with open(path, "a", encoding="utf-8") as file:
+                file.write(extra_text)
+            return check_failed_reads(path, message, "abc2")
+
+    def test_failed_read_that_is_not_named_is_worth_checking(self):
+        result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "The best two candidates are Ella and Ben.")
+
+        assert result == self.dan_failed
+
+    def test_failed_read_that_is_named_is_fine(self):
+        result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "I couldn't open dan.pdf.")
+
+        assert result == self.nothing_to_flag
+
+    def test_failed_read_that_worked_later_is_fine(self):
+        reads = [("C:/work/dan.pdf", "failed", "abc2"), ("C:/work/dan.pdf", "ok", "abc2")]
+
+        assert self.check(reads, "All done.") == self.nothing_to_flag
+
+    def test_failed_read_in_another_prompt_is_not_brought_up(self):
+        result = self.check([("C:/work/dan.pdf", "failed", "abc1")], "All done.")
+
+        assert result == self.nothing_to_flag
+
+    def test_read_that_worked_in_another_prompt_does_not_hide_a_failure(self):
+        reads = [("C:/work/dan.pdf", "ok", "abc1"), ("C:/work/dan.pdf", "failed", "abc2")]
+
+        assert self.check(reads, "All done.") == self.dan_failed
+
+    def test_findings_go_before_damaged_lines(self):
+        result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "All done.", '{"act\n')
+
+        assert result == self.dan_failed + "\nNot checked: log line 2 could not be read."
+
+    def test_damaged_line_without_findings_does_not_say_nothing_to_flag(self):
+        result = self.check([("C:/work/ana.pdf", "ok", "abc2")], "All done.", '{"act\n')
+
+        assert result == "Not checked: log line 2 could not be read."
+
+    def test_missing_log_is_not_checked(self):
+        result = check_failed_reads("tests/data/no_such_log.jsonl", "All done.", "abc2")
+
+        assert result == "Not checked: nothing has been recorded in this session."
 
 class TestSaveEvent(unittest.TestCase):
     def setUp(self):

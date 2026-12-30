@@ -177,3 +177,31 @@ def list_failed_reads(events):
             if event.get("target") not in failed_reads:
                 failed_reads.append(event.get("target"))
     return failed_reads
+
+def unnamed_failed_reads(events, message):
+    read_files = list_read_files(events)
+    unnamed = []
+    for file in list_failed_reads(events):
+        if not was_read(file, read_files) and not is_named(file, message):
+            unnamed.append(file)
+
+    return unnamed
+
+def check_failed_reads(path_to_log, message, prompt_id):
+    try:
+        events, bad_lines = list_events(path_to_log)
+    except FileNotFoundError:
+        return "Not checked: nothing has been recorded in this session."
+
+    lines = []
+    for file in unnamed_failed_reads(events_for_prompt(events, prompt_id), message):
+        name = ntpath.basename(file)
+        lines.append(f"Worth checking: the Read tool failed on {name}, and the message doesn't name it.")
+
+    for bad_line in bad_lines:
+        lines.append(f"Not checked: log line {bad_line} could not be read.")
+
+    if not lines:
+        return "nothing to flag. checked: failed file reads"
+
+    return "\n".join(lines)
