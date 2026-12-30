@@ -17,6 +17,7 @@ labels are defined in the plan: `Problem`, `Worth checking` and `Not checked`.
 - there's a report every time. no report means nothing was checked.
 - the first line is the most important finding.
 - say what the record shows, never what the agent did or meant.
+- on Windows, a report with a `Problem` or `Worth checking` line also shows a system notification with the first finding. `Not checked` and "nothing to flag" never do.
 
 | don't say | say |
 | --- | --- |

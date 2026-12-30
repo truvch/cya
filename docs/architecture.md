@@ -18,6 +18,7 @@ the pieces:
 - checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently only checks for failed or missing reads.
 - report (`cya/core.py`) - formats what was found and what wasn't checked, without hiding gaps. built, just not hooked up to show the user yet.
 - Stop hook (`cya/claude_code.py`) - runs the check when the agent finishes, doesn't make decisions itself. planned in step 2.
+- notification (`cya/notify.py`) - shows the first finding as a Windows notification, does nothing on other systems. planned in step 2.
 - snapshots - catches file changes the recorder missed, without guessing how they happened. planned in step 8.
 
 only the recorder and the Stop hook know anything about Claude Code. adding another agent later just means writing those two for it and leaving `cya/core.py` alone.

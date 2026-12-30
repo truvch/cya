@@ -63,6 +63,7 @@ when publishing rates, include the sample size too, like "0 false alarms in 100 
 - show the report using the Stop hook's `systemMessage` (tested Dec 31, 2026: shows up right away in the terminal, collapsed in the desktop app)
 - put the most important finding on the first line
 - flag failed file reads that aren't named in the final message
+- show a Windows notification for `Problem` and `Worth checking`, since the desktop app collapses the report
 
 done when the damaged `dan.pdf` case works in a real session.
 
