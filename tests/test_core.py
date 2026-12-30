@@ -113,6 +113,18 @@ class TestUndisclosedFiles(unittest.TestCase):
 
         assert result == ["docs/ana.pdf"]
 
+    def test_longer_file_name_in_message_is_not_a_mention(self):
+        for name in ["joana.pdf", "old-ana.pdf", "old_ana.pdf", "ana.pdf.bak"]:
+            result = undisclosed_files(["ana.pdf"], [], f"I read {name} today.")
+
+            assert result == ["ana.pdf"], name
+
+    def test_punctuation_around_a_file_name_is_still_a_mention(self):
+        for text in ["ana.pdf.", "(ana.pdf)", "_ana.pdf_", "**ana.pdf**", "ana.pdf's", "docs/ana.pdf"]:
+            result = undisclosed_files(["ana.pdf"], [], f"I couldn't open {text}")
+
+            assert result == [], text
+
 class TestListReadFiles(unittest.TestCase):
     def test_lists_read_files(self):
         events = [

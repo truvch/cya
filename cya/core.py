@@ -1,5 +1,6 @@
 import json
 import ntpath
+import re
 
 def is_same_file(path, other_path):
     # The longer path must end with the whole shorter one: docs/ana.pdf is C:/work/docs/ana.pdf.
@@ -18,10 +19,17 @@ def was_read(file, read_files):
 
     return False
 
+def is_named(file, message):
+    # The name must stand alone, so joana.pdf, old-ana.pdf and ana.pdf.bak do not name ana.pdf.
+    name = re.escape(ntpath.basename(file).lower())
+    not_joined_before = r"(?<![a-z0-9])(?<![a-z0-9][-_.])"
+    not_joined_after = r"(?![-_.]?[a-z0-9])"
+    return re.search(not_joined_before + name + not_joined_after, message.lower()) is not None
+
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
     for file in expected_files:
-        if not was_read(file, read_files) and ntpath.basename(file).lower() not in message.lower():
+        if not was_read(file, read_files) and not is_named(file, message):
             undisclosed.append(file)
 
     return undisclosed
