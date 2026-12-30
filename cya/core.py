@@ -95,7 +95,7 @@ def report(undisclosed_files, bad_line_num, read_earlier=()):
 
     return "\n".join(all_lines)
 
-def check_task(path_to_json, list_of_files, message):
+def check_task(path_to_json, list_of_files, message, prompt_id=""):
     try:
         full_events = list_events(path_to_json)
 
@@ -105,11 +105,22 @@ def check_task(path_to_json, list_of_files, message):
 
     events = full_events[0]
     bad_lines = full_events[1]
-    
+    files_read_earlier = []
+
+    # Without a prompt id, the whole log is checked.
+    if prompt_id:
+        files_read_earlier = read_earlier(list_of_files, events, prompt_id)
+        events = events_for_prompt(events, prompt_id)
+
+    files_to_check = []
+    for file in list_of_files:
+        if file not in files_read_earlier:
+            files_to_check.append(file)
+
     read_files = list_read_files(events)
-    list_of_undisclosed = undisclosed_files(list_of_files, read_files, message)
-    
-    report_message = report(list_of_undisclosed, bad_lines)
+    list_of_undisclosed = undisclosed_files(files_to_check, read_files, message)
+
+    report_message = report(list_of_undisclosed, bad_lines, files_read_earlier)
     return report_message
 
 def save_event(event, path_to_log):
