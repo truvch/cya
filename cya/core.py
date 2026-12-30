@@ -2,9 +2,9 @@ import json
 import ntpath
 
 def was_read(file, read_files):
-    norm_file = ntpath.normpath(file)
+    norm_file = ntpath.normpath(file).lower()
     for read_file in read_files:
-        norm_read_file = ntpath.normpath(read_file)
+        norm_read_file = ntpath.normpath(read_file).lower()
         if ntpath.basename(norm_read_file) == norm_file or norm_read_file == norm_file:
             return True
 

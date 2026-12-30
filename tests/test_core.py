@@ -34,6 +34,15 @@ class TestUndisclosedFiles(unittest.TestCase):
         
         assert result == []
 
+    def test_read_file_with_different_capitals_is_ok(self):
+        files = ["Ana.pdf"]
+        read_files = ["C:/work/ana.PDF"]
+        message = "hi!"
+
+        result = undisclosed_files(files, read_files, message)
+
+        assert result == []
+
     def test_mentioned_with_different_capitals(self):
         files = ["R.pdf"]
         read_files = []
