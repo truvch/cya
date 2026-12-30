@@ -2,13 +2,15 @@
 
 can we really trust our agent with their results? according to the paper [Did Your Agent Tell You?](https://arxiv.org/pdf/2612.21511), agents failed to disclose 42% of deviations on easy tasks and 71% on challenging ones, on average. Also, telling agents to report deviations helped but didn't close the gap. 
 
-basically, a coding agent can say "done!", while leaving out something important, like skipped files and tests, temporary fixes, etc. 
+basically, a coding agent can say "done!", while leaving out something important, like a file it couldn't open, tests that failed, or changes you didn't ask for.
 
-c.y.a is my solution to that, and it answers two questions at the end of a task: 
+c.y.a is my solution to that. it keeps its own record of what the agent did, compares it with the agent's last message, and tells you:
 
-1. is the result accurate to what the user approved?
-2. does the agent's last message match what really happened?
+1. what the agent left out
+2. what the agent said that the record doesn't back up
+
+it checks evidence, not whether the code is correct. when the record can't settle something, it says so instead of guessing.
 
 the idea comes from [Did Your Agent Tell You?](https://arxiv.org/pdf/2612.21511), which measures how often agents leave deviations out of their messages.
 
-> early work in progress. not ready to use yet.
+> early work in progress. not ready to use yet. right now it only records file reads. see the [plan](docs/plan.md) for what's next.
