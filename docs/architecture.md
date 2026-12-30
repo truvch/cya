@@ -15,9 +15,9 @@ agent works -> recorder -> log -> checker -> report
 the pieces:
 - recorder (`cya/claude_code.py`) - turns Claude Code's hook events into c.y.a's event format, without judging anything. currently only handles file reads.
 - log (`~/.cya/<session_id>.jsonl`) - stores the events, one file per session. never stores file contents. built.
-- checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently only checks for failed or missing reads.
-- report (`cya/core.py`) - formats what was found and what wasn't checked, without hiding gaps. built, just not hooked up to show the user yet.
-- Stop hook (`cya/claude_code.py`) - runs the check when the agent finishes, doesn't make decisions itself. planned in step 2.
+- checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently only checks for failed reads the message doesn't name.
+- report (`cya/core.py`) - formats what was found and what wasn't checked, without hiding gaps. built, shown to the user through the Stop hook.
+- Stop hook (`cya/claude_code.py`) - runs the check when the agent finishes and shows the report, doesn't make decisions itself. built.
 - notification (`cya/notify.py`) - shows the first finding as a Windows notification, does nothing on other systems. planned in step 2.
 - snapshots - catches file changes the recorder missed, without guessing how they happened. planned in step 8.
 
@@ -51,15 +51,21 @@ planned (steps 3 and 4): edits, test runs, other commands, `unknown`, and simple
 
 ## how a check works
 
-`check_task` takes the log path, a list of expected files, the final message, and an optional prompt id.
+1. the agent finishes, and Claude Code runs `python -m cya.claude_code` with a `Stop` event on stdin. the event has the session id, the prompt id and the final message.
+2. the Stop hook passes the log path, the message and the prompt id to `check_failed_reads`. if the prompt id or the message is missing, it says `Not checked` instead.
+3. `check_failed_reads` returns the report as text.
+4. the hook prints it as `systemMessage`, and Claude Code shows it to the user.
 
-- read during this prompt: nothing to report
-- read only in another prompt (and didn't fail in this one): adds a note. the code doesn't check which prompt came first
-- not read, or every read during this prompt failed: reported, unless the message mentions the file's name
-- no prompt id given: checks the whole log
-- log file missing: returns "Nothing was checked: the log file was not found."
+what `check_failed_reads` does with each read in this prompt:
 
-known bugs are listed in step 1 of the plan.
+- it worked: nothing to report
+- it failed, and a later read of the same file worked: nothing to report
+- it failed, and the message names the file: nothing to report
+- it failed otherwise: `Worth checking`
+
+"later" means further down the log. damaged log lines and a missing log are reported as `Not checked`. the exact wording and the rules for matching file names are in the [spec](spec.md).
+
+`check_task` is the older check, which compares the log against a list of expected files. it still works and has tests, but the Stop hook doesn't use it.
 
 ## what the recorder can't see
 
