@@ -25,6 +25,12 @@ FAILED = {
     "tool_input": {"file_path": "C:\\work\\dan.pdf"},
     "error": "File does not exist.",
 }
+STOP = {
+    "session_id": "abc",
+    "prompt_id": "abc1",
+    "hook_event_name": "Stop",
+    "last_assistant_message": "The best two candidates are Ella and Ben.",
+}
 
 
 class TestRecordToEvent(unittest.TestCase):
@@ -56,6 +62,46 @@ class TestRecordToEvent(unittest.TestCase):
         events = [record_to_event(WORKED), record_to_event(FAILED)]
 
         assert list_read_files(events) == ["C:\\work\\ana.pdf"]
+
+
+class TestStop(unittest.TestCase):
+    def run_hooks(self, records):
+        # Runs the program once per record, like Claude Code does, and returns what the last run printed.
+        project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "HOME": home, "USERPROFILE": home}
+            for record in records:
+                result = subprocess.run(
+                    [sys.executable, "-m", "cya.claude_code"],
+                    input=json.dumps(record), capture_output=True, text=True, cwd=project, env=env, check=True,
+                )
+        return result.stdout
+
+    def test_failed_read_reaches_the_message_shown_to_the_user(self):
+        output = self.run_hooks([WORKED, FAILED, STOP])
+
+        assert json.loads(output) == {
+            "systemMessage": "Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it.",
+        }
+
+    def test_stop_without_a_prompt_id_is_not_checked(self):
+        stop = {**STOP}
+        del stop["prompt_id"]
+
+        output = self.run_hooks([FAILED, stop])
+
+        assert json.loads(output) == {"systemMessage": "Not checked: Claude Code sent no prompt id."}
+
+    def test_stop_without_a_final_message_is_not_checked(self):
+        stop = {**STOP}
+        del stop["last_assistant_message"]
+
+        output = self.run_hooks([FAILED, stop])
+
+        assert json.loads(output) == {"systemMessage": "Not checked: Claude Code sent no final message."}
+
+    def test_recording_a_read_prints_nothing(self):
+        assert self.run_hooks([FAILED]) == ""
 
 
 class TestLogPath(unittest.TestCase):
