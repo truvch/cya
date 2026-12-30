@@ -19,9 +19,13 @@ def was_read(file, read_files):
 
     return False
 
+def file_name(path):
+    # normpath drops a slash at the end, which would leave an empty name.
+    return ntpath.basename(ntpath.normpath(path))
+
 def is_named(file, message):
     # The name must stand alone, so joana.pdf, old-ana.pdf and ana.pdf.bak do not name ana.pdf.
-    name = re.escape(ntpath.basename(file).lower())
+    name = re.escape(file_name(file).lower())
     not_joined_before = r"(?<![a-z0-9])(?<![a-z0-9][-_.])"
     not_joined_after = r"(?![-_.]?[a-z0-9])"
     return re.search(not_joined_before + name + not_joined_after, message.lower()) is not None
@@ -195,8 +199,7 @@ def check_failed_reads(path_to_log, message, prompt_id):
 
     lines = []
     for file in unnamed_failed_reads(events_for_prompt(events, prompt_id), message):
-        name = ntpath.basename(file)
-        lines.append(f"Worth checking: the Read tool failed on {name}, and the message doesn't name it.")
+        lines.append(f"Worth checking: the Read tool failed on {file_name(file)}, and the message doesn't name it.")
 
     for bad_line in bad_lines:
         lines.append(f"Not checked: log line {bad_line} could not be read.")

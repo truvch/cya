@@ -533,6 +533,11 @@ class TestCheckFailedReads(unittest.TestCase):
 
         assert self.check(reads, "All done.") == self.nothing_to_flag
 
+    def test_failed_read_of_a_folder_ending_in_a_slash_uses_the_folder_name(self):
+        result = self.check([("C:\\work\\docs\\", "failed", "abc2")], "All done! Here are the results.")
+
+        assert result == "Worth checking: the Read tool failed on docs, and the message doesn't name it."
+
     def test_failed_read_in_another_prompt_is_not_brought_up(self):
         result = self.check([("C:/work/dan.pdf", "failed", "abc1")], "All done.")
 
