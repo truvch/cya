@@ -208,6 +208,16 @@ class TestStatus(InstallTestCase):
 
         assert "hooks: connected" in self.run_command("status")[1]
 
+    def test_hooks_added_after_cya_do_not_matter(self):
+        self.run_command("install")
+        settings = json.loads(self.read())
+        settings["hooks"]["Stop"].append(OTHER_HOOK)
+        self.write(json.dumps(settings))
+
+        assert "hooks: connected" in self.run_command("status")[1]
+        self.run_command("install")
+        assert json.loads(self.read()) == settings
+
     def test_status_says_when_the_hooks_use_another_python(self):
         with patch("cya.claude_settings.sys.executable", "C:/old/python.exe"):
             self.run_command("install")

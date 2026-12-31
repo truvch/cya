@@ -78,6 +78,19 @@ def with_cya_hooks(settings):
     connected["hooks"] = events
     return connected
 
+def list_cya_hooks(settings):
+    found = []
+    for event, groups in settings.get("hooks", {}).items():
+        for group in groups:
+            for hook in group.get("hooks", []):
+                if is_cya_hook(hook):
+                    found.append((event, group.get("matcher"), hook["command"]))
+
+    return sorted(found, key=str)
+
+def is_connected(settings):
+    return list_cya_hooks(settings) == list_cya_hooks(with_cya_hooks(settings))
+
 def save_settings(settings):
     path = os.path.realpath(settings_path())
     new_path = path + ".new-cya"
@@ -95,14 +108,13 @@ def save_settings(settings):
 
 def connect():
     settings = load_settings()
-    connected = with_cya_hooks(settings)
-    if connected == settings:
+    if is_connected(settings):
         return
 
     path = settings_path()
-    if os.path.exists(path) and HOOK_MODULE not in json.dumps(settings):
+    if os.path.exists(path) and not list_cya_hooks(settings):
         shutil.copyfile(path, path + ".before-cya")
-    save_settings(connected)
+    save_settings(with_cya_hooks(settings))
 
 def disconnect():
     settings = load_settings()
@@ -112,8 +124,8 @@ def disconnect():
 
 def connection_status():
     settings = load_settings()
-    if settings == without_cya_hooks(settings):
+    if not list_cya_hooks(settings):
         return "not connected"
-    if settings != with_cya_hooks(settings):
+    if not is_connected(settings):
         return "out of date. run `cya install` again."
     return "connected"
