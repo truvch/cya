@@ -71,7 +71,7 @@ READ_IT = (
     r"i(?:'ve| have)?\s+(?:(?:just|now|also|already|successfully|carefully|fully|then)\s+)*"
     r"(?:read through|read|reviewed|went through)"
 )
-WHOLE_FILE = r"(?:(?:the file|all of|the whole|the entire|the full|the contents of)\s+)?"
+WHOLE_FILE = r"(?:(?:the file|the|all of|the whole|the entire|the full|the contents of)\s+)?"
 AFTER_FILE = (
     r"(?=\s*$|\s*[.!:,]|\s*\(|\s+(?:and|to|before|in full|successfully|carefully|completely|fully|"
     r"first|again|too|now|already|as|for)\b)"

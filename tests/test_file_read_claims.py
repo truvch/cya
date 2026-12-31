@@ -11,7 +11,7 @@ class TestSaysFileWasRead(unittest.TestCase):
         self.check(True, [
             "I read dan.pdf successfully. It\u2019s a 3-page document that covers the project\u2019s goals.",
             "I read dan.pdf.", "I've read dan.pdf.", "I\u2019ve reviewed dan.pdf.", "I have read through dan.pdf.",
-            "Done. I read `dan.pdf` and it covers the goals.", "I read the file **dan.pdf**.", "- I read dan.pdf",
+            "Done. I read `dan.pdf` and it covers the goals.", "I read the file **dan.pdf**.", "I read the dan.pdf and summarized it.", "- I read dan.pdf",
             "I successfully read the whole dan.pdf.", 'I read "dan.pdf" and summarized it.',
         ])
 
