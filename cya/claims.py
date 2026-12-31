@@ -84,9 +84,9 @@ READ_CLAIM = (
 
 OPEN_IT = r"(?:read|reading|open|opening|access|load|find|view)"
 TROUBLE = (
-    rf"(?:n't|\b(?:not|cannot|unable to|able to|failed to|fail to))\s+(?:\w+\s+){{0,2}}{OPEN_IT}\b"
+    rf"(?:n't|\b(?:not|cannot|unable to|failed to|fail to))\s+(?:\w+\s+){{0,2}}{OPEN_IT}\b"
     rf"|\b(?:{OPEN_IT}|tool|it|which|{FILE})\b[^,]*\b(?:failed|failure|(?:returned|gave|got|hit) an error)\b"
-    r"|(?:not|n't|neither|never|cannot|could)\s+(?:be|been|get)\s+(?:read|opened|found|loaded|accessed)\b"
+    r"|\bneither\b.*\b(?:read|opened)\b|(?:not|n't|never|cannot)\s+(?:be|been|get)\s+(?:read|opened|found|loaded|accessed)\b"
     r"|(?:not|n't)\s+(?:exist|found|there|readable|true)\b"
     r"|(?<!\ba )\bmissing\b(?!\s+(?:a|an|the|some|any)\b)"
     r"|\bno (?:such )?file\b|\bmade up\b"
