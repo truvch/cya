@@ -72,13 +72,14 @@ READ_IT = (
     r"(?:read through|read|reviewed|went through)"
 )
 WHOLE_FILE = r"(?:(?:the file|the|all of|the whole|the entire|the full|the contents of)\s+)?"
+MORE_FILES = r"(?:,?\s+(?:and\s+)?[^\s,]+\.\w+)*+"
 AFTER_FILE = (
     r"(?=\s*$|\s*[.!:,]|\s*\(|\s+(?:and|to|before|in full|successfully|carefully|completely|fully|"
     r"first|again|too|now|already|as|for)\b)"
 )
 READ_CLAIM = (
     rf"^{BULLET}(?:(?:done|yes|ok|okay|sure|first)[,:]?\s+)?"
-    rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}{AFTER_FILE}"
+    rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}{MORE_FILES}{AFTER_FILE}"
 )
 
 OPEN_IT = r"(?:read|reading|open|opening|access|load|find|view)"

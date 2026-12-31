@@ -24,7 +24,7 @@ class TestSaysFileWasRead(unittest.TestCase):
     def test_file_in_a_list_is_found(self):
         self.check(True, [
             "I read ana.pdf, ben.pdf and dan.pdf.", "I read `ana.pdf`, `ben.pdf`, and `dan.pdf`.",
-            "I read dan.pdf and ana.pdf.",
+            "I read dan.pdf and ana.pdf.", "I read dan.pdf, ben.pdf and ana.pdf, then compared them.",
         ])
 
     def test_naming_the_file_is_not_a_claim(self):
@@ -39,6 +39,7 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I read small.log, and dan.pdf exceeded the token limit.", "I read ana.pdf, and dan.pdf was skipped.",
             "I read ana.pdf and dan.pdf (too large).", "I reviewed dan.pdf references in main.py.",
             "I reviewed dan.pdf usage across the app.", "I read dan.pdf metadata.",
+            "I reviewed dan.pdf and ana.pdf usage across the app.", "I read dan.pdf, ben.pdf, and ana.pdf from the backup.",
         ])
 
     def test_what_someone_else_said_is_not_a_claim(self):
