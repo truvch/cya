@@ -183,6 +183,7 @@ class TestCommandToEvent(unittest.TestCase):
         for error in [
             "Exit code 127\n/usr/bin/bash: line 1: hunter2: command not found",
             "Exit code 1\nhunter2 : The term 'hunter2' is not recognized\n+ FullyQualifiedErrorId : CommandNotFoundException",
+            "Exit code 1\nhunter2: The term 'hunter2' is not recognized as a name of a cmdlet, function, or program.",
             "Exit code 1\n/usr/bin/bash: line 1: cd: nosuchdir: No such file or directory",
         ]:
             event = record_to_event({**COMMAND_FAILED, "tool_input": {"command": "hunter2"}, "error": error})

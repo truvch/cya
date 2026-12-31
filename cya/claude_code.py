@@ -11,7 +11,7 @@ from cya.runs import count_failures, find_test_tool
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
 COMMAND_TOOLS = ("Bash", "PowerShell")
 
-NEVER_STARTED = r": command not found|CommandNotFoundException|: cd: "
+NEVER_STARTED = r": command not found|CommandNotFoundException|The term .* is\s+not\s+recognized|: cd: "
 
 TEST_SKIP = r"@(unittest\.)?skip(If|Unless)?\b|\.skipTest\(|pytest\.(mark\.)?skip(if)?\b"
 
