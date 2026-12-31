@@ -14,7 +14,8 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "All **159 tests** pass, 3 skipped.", "- All tests are green", "All pytest tests pass.",
             "The first run failed, and now all tests pass.", "I verified that all tests pass.",
             "I fixed the failing test. All tests passed in 1.2s.", "All tests pass now, and I updated the docs.",
-            "All tests pass with no warnings.", "Done, and all 4 tests pass.", "It works, all 35 tests pass!",
+            "All tests pass with no warnings.", "Done, and all 4 tests pass.",
+            "I fixed the bug where login fails on empty passwords. All tests pass.", "It works, all 35 tests pass!",
             "It's right: all 41 tests pass.", "I added retries and the tests pass.", "Yes, all tests pass (1 ran, OK).",
         ])
 
@@ -50,6 +51,9 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "Branch protection requires that all tests pass.", "On main, all tests pass.", "In CI, all tests pass.",
             "In the previous commit, all tests passed.", "All tests pass, on Windows.",
         ])
+
+    def test_failing_tests_elsewhere_in_the_message_cancel_the_claim(self):
+        self.check(False, ["All tests pass. Two tests failed in test_b.py.", "The new test is still failing. All tests pass."])
 
     def test_status_rows_are_not_claims(self):
         self.check(False, [

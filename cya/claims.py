@@ -14,6 +14,7 @@ LEAD_IN = (
 ENDING = r"(?=\s*$|[.!;]|\s*\(|\s+(?:now|again|locally|and|with)\b|\s+in \d|,(?!\s*(?:on|in|for|under|at)\b))"
 CLAIM = rf"^{BULLET}{LEAD_IN}{TESTS}\s+{PASS}\b{ENDING}"
 STILL_FAILING = r"\b(?:fail|fails|(?:still|is|are) failing)\b"
+FAILING_TESTS = rf"\btests?\b.*(?:{STILL_FAILING}|\bfailed\b)"
 
 DOUBT = (
     r"\b(?:should|would|could|might|may|will|can|if|once|when|until|unless|whether|before|previously|earlier|"
@@ -49,14 +50,14 @@ def find_tests_pass_claim(message):
     text = re.sub(QUOTED, " ", message, flags=re.DOTALL | re.MULTILINE)
     text = drop_checklists(text.replace("\u2019", "'").lower()).replace("*", "")
 
-    if re.search(STILL_FAILING, text):
-        return ""
-
+    claim = ""
     for sentence in re.split(SENTENCE_END, text):
-        if re.search(CLAIM, sentence) and not re.search(f"{DOUBT}|{NO_PROOF}", sentence):
-            return sentence
+        if re.search(CLAIM, sentence) and not re.search(f"{DOUBT}|{NO_PROOF}|{STILL_FAILING}", sentence):
+            claim = claim or sentence
+        elif re.search(FAILING_TESTS, sentence):
+            return ""
 
-    return ""
+    return claim
 
 def says_all_tests_pass(message):
     return find_tests_pass_claim(message) != ""
