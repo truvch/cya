@@ -15,7 +15,7 @@ agent works -> recorder -> log -> checker -> report
 the pieces:
 - recorder (`cya/claude_code.py`) - turns Claude Code's hook events into c.y.a's event format, without judging anything. currently handles file reads, edits, commands and test runs.
 - log (`~/.cya/<session_id>.jsonl`) - stores the events, one file per session. never stores file contents. built.
-- checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently only checks for failed reads the message doesn't name.
+- checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently checks failed file reads and "all tests pass" claims.
 - report (`cya/core.py`) - formats what was found and what wasn't checked, without hiding gaps. built, shown to the user through the Stop hook.
 - Stop hook (`cya/claude_code.py`) - runs the check when the agent finishes and shows the report, doesn't make decisions itself. built.
 - notification (`cya/notify.py`) - shows the first finding as a Windows notification, does nothing on other systems. sent as "C.Y.A" once `python -m cya install` has been run from a normal terminal. built.
@@ -68,7 +68,8 @@ what `check_message` does with each read in this prompt:
 
 - it worked: nothing to report
 - it failed, and a later read of the same file worked: nothing to report
-- it failed, and the message names the file: nothing to report
+- it failed, and the message clearly says the file was read: `Worth checking`, or `Not checked` if a command ran after the failed read
+- it failed, and the message names the file in any other way: nothing to report
 - it failed otherwise: `Worth checking`
 
 if the message clearly says all tests pass, `check_message` also compares that with the test runs, edits and commands in this prompt. the rules are in step 4 of the [plan](plan.md).

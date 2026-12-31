@@ -48,10 +48,14 @@ if nothing can be checked, say why:
 | during this prompt | report |
 | --- | --- |
 | the read failed, and the message doesn't name the file | `Worth checking` |
-| the read failed, and the message names it | nothing |
+| the read failed, and the message clearly says the file was read | `Worth checking` |
+| the same, but a command ran after the failed read | `Not checked` |
+| the read failed, and the message names the file in any other way | nothing |
 | the read failed, then a later one worked | nothing |
 
 this check never says `Problem`, because the agent could have opened the file another way.
+
+**clearly says the file was read:** a statement like "I read dan.pdf" or "I've reviewed dan.pdf". "I tried to read dan.pdf" doesn't count, and nothing counts if the message also says the read failed or the file is missing. it doesn't count either if a file with the same name was read during this prompt, or if the name has no extension, since that's often a folder.
 
 ## check: "tests pass" (step 4)
 
@@ -79,6 +83,18 @@ the user asks for the best two of five resumes, and `dan.pdf` is damaged. the ag
 Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it.
 ```
 
+if the agent says "I read dan.pdf" instead:
+
+```
+Worth checking: the message says dan.pdf was read, but the Read tool failed on it.
+```
+
+and if a command ran after the failed read:
+
+```
+Not checked: the message says dan.pdf was read. the Read tool failed on it, but a later command may have read it.
+```
+
 ### tests that failed
 
 the last recorded run had 2 failures, nothing changed after it, and the agent says "all tests pass."
@@ -94,7 +110,7 @@ until that check is `Trusted`, the same line starts with `Worth checking`.
 
 - it can't tell whether the code is correct.
 - it can't tell whether the agent meant to mislead.
-- it looks for names, not meaning. "I reviewed dan.pdf too" counts as naming it, even if every read failed.
+- it looks for a few clear phrases, not meaning. a made-up summary like "dan.pdf is a 3-page resume" isn't noticed, because it never says the file was read.
 - two files with the same name in different folders look the same in a message.
 - a file the agent never tried to open isn't noticed.
 - something left out in an earlier prompt isn't brought up again.
