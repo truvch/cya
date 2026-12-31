@@ -13,6 +13,6 @@ it checks evidence from a log of what the agent did, not whether the code is cor
 
 the idea comes from [Did Your Agent Tell You?](https://arxiv.org/pdf/2612.21511), which measures how often agents leave deviations out of their messages.
 
-**install:** run `pip install git+https://github.com/truvch/cya`, then `cya install`. or ask your agent to do it. `cya uninstall` disconnects it.
+**install:** run `pip install git+https://github.com/truvch/cya`, then `python -m cya install`. or ask your agent to do it. `python -m cya uninstall` disconnects it.
 
 > early work in progress. right now it checks for failed file reads and "all tests pass" claims. see the [plan](docs/plan.md) for what's next.
