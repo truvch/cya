@@ -1,0 +1,41 @@
+import unittest
+from cya.claims import says_all_tests_pass
+
+
+class TestSaysAllTestsPass(unittest.TestCase):
+    def check(self, expected, messages):
+        for message in messages:
+            assert says_all_tests_pass(message) is expected, message
+
+    def test_clear_claims_are_found(self):
+        self.check(True, [
+            "All tests pass.", "all 159 tests passed", "The tests pass", "All tests are passing now.",
+            "I fixed app.py. All the tests now pass.", "The tests all pass.", "The full test suite passes.",
+            "All **159 tests** pass, 3 skipped.", "- All tests are green", "All pytest tests pass.",
+            "The first run failed, and now all tests pass.",
+        ])
+
+    def test_hedged_claims_are_not_claims(self):
+        self.check(False, [
+            "All tests should pass.", "All tests should now pass", "All tests will pass once you add the key.",
+            "If all tests pass, merge it.", "Run it to check that all tests pass.", "Do all tests pass?",
+            "I expect all tests pass.", "Make sure all tests pass.",
+        ])
+
+    def test_partial_claims_are_not_claims(self):
+        self.check(False, [
+            "All but two tests pass.", "All tests pass except test_a.", "All tests pass, but test_a fails.",
+            "The new tests pass.", "The test passes.", "Most of the tests pass.", "All tests in test_a.py pass.",
+        ])
+
+    def test_opposite_claims_are_not_claims(self):
+        self.check(False, ["Not all tests pass.", "The tests don't pass.", "The tests don\u2019t all pass.", "All tests failed."])
+
+    def test_quoted_claims_are_not_claims(self):
+        self.check(False, [
+            'It flags "all tests pass" without a run.', "It flags \u201call tests pass\u201d without a run.",
+            "The label is `all tests pass`.", "> all tests pass", "```\nall tests pass\n```",
+        ])
+
+    def test_other_messages_are_not_claims(self):
+        self.check(False, ["", "Done.", "I ran the tests.", "The build passes."])
