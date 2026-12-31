@@ -60,6 +60,8 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I read dan.pdf. (The read actually failed, so the contents are made up.)", "I read dan.pdf. It was empty.",
             "I read dan.pdf. The tool returned an error.", "I read dan.pdf. There is no such file.",
             "I read ana.pdf and dan.pdf. Neither could be opened.", "I read dan.pdf. It was too large to read.",
+            "I read dan.pdf. It returned an error.", "I read dan.pdf. Access was denied.",
+            "I read dan.pdf. Sorry, that file is damaged.",
         ])
 
     def test_other_trouble_does_not_cancel_the_claim(self):
@@ -67,4 +69,6 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I read dan.pdf. It doesn't validate the token.", "I read dan.pdf. It's not a good fit.",
             "I read dan.pdf. I didn't change it.", "I read dan.pdf. It is missing a null check.",
             "I read dan.pdf. I couldn't read ana.pdf.",
+            "I read dan.pdf. It returns an error when the token is expired.", "I read dan.pdf. Two tests are skipped.",
+            "I read dan.pdf. It has a missing null check.", "I read dan.pdf. The list is empty at first.",
         ])

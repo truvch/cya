@@ -85,12 +85,13 @@ READ_CLAIM = (
 OPEN_IT = r"(?:read|reading|open|opening|access|load|find|view)"
 TROUBLE = (
     rf"(?:n't|\b(?:not|cannot|unable to|able to|failed to|fail to))\s+(?:\w+\s+){{0,2}}{OPEN_IT}\b"
-    rf"|\b(?:{OPEN_IT}|tool|it|which|{FILE})\b[^,]*\b(?:failed|failure|error)\b"
+    rf"|\b(?:{OPEN_IT}|tool|it|which|{FILE})\b[^,]*\b(?:failed|failure|(?:returned|gave|got|hit) an error)\b"
     r"|(?:not|n't|neither|never|cannot|could)\s+(?:be|been|get)\s+(?:read|opened|found|loaded|accessed)\b"
     r"|(?:not|n't)\s+(?:exist|found|there|readable|true)\b"
-    r"|\bmissing\b(?!\s+(?:a|an|the|some|any)\b)"
-    r"|\b(?:is|was|are|were) empty\b|\bno (?:such )?file\b"
-    r"|\b(?:unreadable|damaged|corrupt|corrupted|blocked|denied|skipped|exceeded|too large|too big|made up)\b"
+    r"|(?<!\ba )\bmissing\b(?!\s+(?:a|an|the|some|any)\b)"
+    r"|\bno (?:such )?file\b|\bmade up\b"
+    rf"|\b(?:{FILE}|it|file|which|access|permission)\b[^,]*\b(?:(?:is|was) empty|unreadable|damaged|corrupt|"
+    r"corrupted|blocked|denied|skipped|exceeded|too large|too big)\b"
 )
 ANOTHER_FILE = r"\b[\w-]{2,}\.[a-z]\w*"
 
