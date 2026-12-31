@@ -45,6 +45,22 @@ WROTE = {
     "tool_input": {"file_path": "C:\\work\\test_a.py", "content": "password = 'hunter2-new'"},
     "tool_response": {"originalFile": None, "content": "password = 'hunter2-new'"},
 }
+COMMAND_WORKED = {
+    "session_id": "abc",
+    "prompt_id": "abc1",
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "curl -u me:hunter2 example.com", "description": "Log in with hunter2"},
+    "tool_response": {"stdout": "token hunter2", "stderr": "hunter2", "interrupted": False},
+}
+COMMAND_FAILED = {
+    "session_id": "abc",
+    "prompt_id": "abc1",
+    "hook_event_name": "PostToolUseFailure",
+    "tool_name": "Bash",
+    "tool_input": {"command": "curl -u me:hunter2 example.com"},
+    "error": "Exit code 1\nwrong password hunter2",
+}
 STOP = {
     "session_id": "abc",
     "prompt_id": "abc1",
@@ -143,6 +159,37 @@ class TestEditToEvent(unittest.TestCase):
         assert "facts" not in event
 
 
+class TestCommandToEvent(unittest.TestCase):
+    def test_command_that_worked(self):
+        assert record_to_event(COMMAND_WORKED) == {
+            "action": "command", "target": "curl", "result": "ok", "prompt_id": "abc1",
+        }
+
+    def test_command_that_failed(self):
+        assert record_to_event(COMMAND_FAILED) == {
+            "action": "command", "target": "curl", "result": "failed", "prompt_id": "abc1",
+        }
+
+    def test_powershell_command_is_recorded(self):
+        assert record_to_event({**COMMAND_WORKED, "tool_name": "PowerShell"})["target"] == "curl"
+
+    def test_command_that_has_not_finished_is_unknown(self):
+        for response in [{"backgroundTaskId": "b1"}, {"interrupted": True}]:
+            event = record_to_event({**COMMAND_WORKED, "tool_response": response})
+
+            assert event["target"] == "unknown", response
+
+    def test_command_that_never_started_is_unknown(self):
+        for error in [
+            "Exit code 127\n/usr/bin/bash: line 1: hunter2: command not found",
+            "Exit code 1\nhunter2 : The term 'hunter2' is not recognized\n+ FullyQualifiedErrorId : CommandNotFoundException",
+            "Exit code 1\n/usr/bin/bash: line 1: cd: nosuchdir: No such file or directory",
+        ]:
+            event = record_to_event({**COMMAND_FAILED, "tool_input": {"command": "hunter2"}, "error": error})
+
+            assert event["target"] == "unknown", error
+
+
 class TestPrivacy(unittest.TestCase):
     def saved_log(self, records):
         with tempfile.TemporaryDirectory() as home:
@@ -160,6 +207,17 @@ class TestPrivacy(unittest.TestCase):
         failed = {**EDITED, "hook_event_name": "PostToolUseFailure", "error": "could not find hunter2"}
 
         log = self.saved_log([EDITED, WROTE, failed])
+
+        assert len(log.splitlines()) == 3
+        assert "hunter2" not in log
+
+    def test_passwords_in_commands_output_and_errors_are_not_saved(self):
+        mistyped = {
+            **COMMAND_FAILED, "tool_input": {"command": "hunter2"},
+            "error": "Exit code 127\nbash: line 1: hunter2: command not found",
+        }
+
+        log = self.saved_log([COMMAND_WORKED, COMMAND_FAILED, mistyped])
 
         assert len(log.splitlines()) == 3
         assert "hunter2" not in log

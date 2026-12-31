@@ -3,10 +3,14 @@ import re
 import sys
 import os 
 
+from cya.commands import UNKNOWN, program_name
 from cya.core import check_failed_reads, save_event
 from cya.notify import notify
 
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
+COMMAND_TOOLS = ("Bash", "PowerShell")
+
+NEVER_STARTED = r": command not found|CommandNotFoundException|: cd: "
 
 TEST_SKIP = r"@(unittest\.)?skip(If|Unless)?\b|\.skipTest\(|pytest\.(mark\.)?skip(if)?\b"
 
@@ -46,6 +50,20 @@ def edit_event(record):
 
     return event
 
+def command_finished(record):
+    response = record.get("tool_response", {})
+    if response.get("backgroundTaskId") or response.get("interrupted"):
+        return False
+
+    return not re.search(NEVER_STARTED, record.get("error", ""))
+
+def command_event(record):
+    if not command_finished(record):
+        return new_event(record, "command", UNKNOWN)
+
+    command = record.get("tool_input", {}).get("command", "")
+    return new_event(record, "command", program_name(command))
+
 def record_to_event(record):
     tool_name = record.get("tool_name")
 
@@ -53,6 +71,8 @@ def record_to_event(record):
         return new_event(record, "read", record.get("tool_input", {}).get("file_path"))
     if tool_name in EDIT_TOOLS:
         return edit_event(record)
+    if tool_name in COMMAND_TOOLS:
+        return command_event(record)
 
     return None
 
