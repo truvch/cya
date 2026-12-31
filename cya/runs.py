@@ -7,7 +7,7 @@ TEST_TOOLS = ("unittest", "pytest")
 
 UNITTEST_RAN = r"^Ran [1-9]\d* tests? in "
 UNITTEST_SUMMARY = r"^(?:OK|FAILED)(?: \(.*\))?$"
-UNITTEST_FAILURES = r"(?:failures|errors|unexpected successes)=(\d+)"
+UNITTEST_FAILURES = r"(?:(?<!expected )failures|errors|unexpected successes)=(\d+)"
 
 PYTEST_SUMMARY = r"^=*\s*\d+ [a-z]+(?:, \d+ [a-z ]+)* in [\d.]+s(?: \([\d:]+\))?\s*=*$"
 PYTEST_FAILURES = r"(\d+) (?:failed|errors?)\b"

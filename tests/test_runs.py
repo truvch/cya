@@ -39,6 +39,12 @@ class TestCountFailures(unittest.TestCase):
             (RAN + "FAILED (unexpected successes=1)", 1),
         ])
 
+    def test_expected_failures_are_not_failures(self):
+        self.check("unittest", [
+            (RAN + "OK (expected failures=1)", 0),
+            (RAN + "FAILED (failures=1, expected failures=2)", 1),
+        ])
+
     def test_reads_the_pytest_summary(self):
         self.check("pytest", [
             ("1 passed in 0.01s", 0),
