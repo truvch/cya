@@ -336,7 +336,7 @@ class TestPrivacy(unittest.TestCase):
         commands = [
             "echo hunter2 | tail", "ls; curl -u me:hunter2 x", "PASSWORD=abc/hunter2 npm test; ls",
             "npm test > hunter2 | tail", "ls 'a; hunter2'", "ls\ncat <<EOF\nhunter2\nEOF", "pytest -k hunter2 | tail",
-            "ls # a; hunter2", "echo a,\nhunter2",
+            "ls # a; hunter2", "curl.exe --% -H a=1;hunter2 x", "echo a,\nhunter2",
         ]
 
         log = self.saved_log([{**COMMAND_WORKED, "tool_input": {"command": command}} for command in commands])

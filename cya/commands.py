@@ -17,7 +17,7 @@ PLAIN_NAME = r"[A-Za-z][\w.+-]*"
 
 SEPARATORS = "|;\r\n"
 UNSAFE_OUTSIDE_QUOTES = "(){}#"
-UNSAFE_ANYWHERE = r"`|\$\(|<<|>\||@[\"']|\\[\"'|&;\r\n]|,\s*[\r\n]|[\u2018-\u201f]"
+UNSAFE_ANYWHERE = r"`|\$\(|<<|--%|>\||@[\"']|\\[\"'|&;\r\n]|,\s*[\r\n]|[\u2018-\u201f]"
 LOOPS_AND_CONDITIONS = ("case", "for", "foreach", "function", "if", "select", "switch", "until", "while")
 
 def may_run_tests(program):

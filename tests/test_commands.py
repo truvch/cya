@@ -108,4 +108,4 @@ class TestSplitCommand(unittest.TestCase):
         self.check_unsafe(['echo "a\\"; hunter2 \\" "', "echo a\\; hunter2", "curl -H \\\nhunter2"])
 
     def test_other_ways_to_hide_text_are_unsafe(self):
-        self.check_unsafe(["npm test >| hunter2", "echo a,\nhunter2", "echo \u201ca; hunter2\u201d"])
+        self.check_unsafe(["npm test >| hunter2", "curl --% a;hunter2", "echo a,\nhunter2", "echo \u201ca; hunter2\u201d"])
