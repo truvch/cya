@@ -18,10 +18,15 @@ class TestFindTestTool(unittest.TestCase):
     def test_finds_unittest(self):
         self.check("unittest", ["python -m unittest", "python3.13 -m unittest discover", "cd app && python -m unittest"])
 
+    def test_python_options_before_the_test_tool_are_allowed(self):
+        self.check("pytest", [
+            "py -3 -m pytest", "py -3.12 -m pytest", "python -u -m pytest", "python -W ignore -X dev -m pytest",
+        ])
+
     def test_other_commands_are_not_test_tools(self):
         self.check("", [
             "", "npm test", "python app.py", "python -m http.server", "pip install pytest", "cat pytest",
-            "python -m pytest | tail", "pytest && echo done",
+            "python -m pytest | tail", "python app.py -m pytest", "python -c -m pytest", "pytest && echo done",
         ])
 
 

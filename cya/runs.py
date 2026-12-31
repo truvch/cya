@@ -3,7 +3,8 @@ import re
 from cya.commands import drop_leading_cd, program_name
 
 PYTHON = r"python[\d.]*|py"
-TEST_TOOLS = ("unittest", "pytest")
+PYTHON_OPTION = r"-[WX]\s*\S+|-[\d.]+|-[bBdEiIOPqsSuvx]+"
+TEST_MODULE = rf"\S+\s+(?:(?:{PYTHON_OPTION})\s+)*-m\s+(unittest|pytest)(?:\s|$)"
 
 UNITTEST_RAN = r"^Ran (\d+) tests? in "
 UNITTEST_SKIPPED = r"skipped=(\d+)"
@@ -18,9 +19,9 @@ def find_test_tool(command):
     if program == "pytest":
         return "pytest"
 
-    words = drop_leading_cd(command).split()
-    if re.fullmatch(PYTHON, program) and len(words) > 2 and words[1] == "-m" and words[2] in TEST_TOOLS:
-        return words[2]
+    module = re.match(TEST_MODULE, drop_leading_cd(command).strip())
+    if re.fullmatch(PYTHON, program) and module:
+        return module.group(1)
 
     return ""
 
