@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "check-your-agent"
+version = "0.1.0"
+description = "Checks what a coding agent tells you against a record of what it did."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+cya = "cya.__main__:run"
+
+[project.urls]
+Homepage = "https://github.com/truvch/cya"
+
+[tool.setuptools]
+packages = ["cya"]

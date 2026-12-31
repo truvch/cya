@@ -2,3 +2,5 @@ CLAUDE.local.md
 __pycache__/
 .claude/settings.local.json
 .reviews/
+build/
+*.egg-info/
