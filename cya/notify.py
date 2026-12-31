@@ -1,3 +1,4 @@
+import ntpath
 import os
 import subprocess
 import sys
@@ -33,6 +34,10 @@ def notification_text(report):
 
     return f"{findings[0]} (and {len(findings) - 1} more)"
 
+def powershell_path():
+    windows = os.environ.get("SystemRoot", "C:\\Windows")
+    return ntpath.join(windows, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+
 def notify(report):
     text = notification_text(report)
     if not text or sys.platform != "win32":
@@ -42,7 +47,7 @@ def notify(report):
 
     try:
         subprocess.Popen(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", SHOW_NOTIFICATION],
+            [powershell_path(), "-NoProfile", "-NonInteractive", "-Command", SHOW_NOTIFICATION],
             env={**os.environ, "CYA_TEXT": text, "CYA_SENDER": sender},
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,

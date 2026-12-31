@@ -52,8 +52,19 @@ class TestNotify(unittest.TestCase):
         with patch("cya.notify.sys.platform", "win32"), patch("cya.notify.subprocess.Popen") as popen:
             notify(DAN)
 
-        assert popen.call_args.args[0][0] == "powershell"
+        assert popen.call_args.args[0][0].endswith("powershell.exe")
         assert popen.call_args.kwargs["env"]["CYA_TEXT"] == DAN
+
+    def test_powershell_is_started_from_the_windows_folder(self):
+        with (
+            patch.dict("os.environ", {"SystemRoot": "C:\\Windows"}),
+            patch("cya.notify.sys.platform", "win32"),
+            patch("cya.notify.subprocess.Popen") as popen,
+        ):
+            notify(DAN)
+
+        program = popen.call_args.args[0][0]
+        assert program == "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
 
     def test_quiet_report_sends_nothing(self):
         with patch("cya.notify.sys.platform", "win32"), patch("cya.notify.subprocess.Popen") as popen:

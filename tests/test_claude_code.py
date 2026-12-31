@@ -293,15 +293,17 @@ class TestPrivacy(unittest.TestCase):
 
 class TestStop(unittest.TestCase):
     def run_hooks(self, records):
-        project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with tempfile.TemporaryDirectory() as home:
-            env = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": ""}
+        with (
+            tempfile.TemporaryDirectory() as home,
+            patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}),
+            patch("cya.notify.subprocess.Popen"),
+        ):
             for record in records:
-                result = subprocess.run(
-                    [sys.executable, "-m", "cya.claude_code"],
-                    input=json.dumps(record), capture_output=True, text=True, cwd=project, env=env, check=True,
-                )
-        return result.stdout
+                stdin = io.TextIOWrapper(io.BytesIO(json.dumps(record).encode("utf-8")))
+                output = io.StringIO()
+                with patch("sys.stdin", stdin), contextlib.redirect_stdout(output):
+                    main()
+        return output.getvalue()
 
     def test_failed_read_reaches_the_message_shown_to_the_user(self):
         output = self.run_hooks([WORKED, FAILED, STOP])
