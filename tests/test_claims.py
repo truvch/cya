@@ -14,7 +14,8 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "All **159 tests** pass, 3 skipped.", "- All tests are green", "All pytest tests pass.",
             "The first run failed, and now all tests pass.", "I verified that all tests pass.",
             "I fixed the failing test. All tests passed in 1.2s.", "All tests pass now, and I updated the docs.",
-            "All tests pass with no warnings.",
+            "All tests pass with no warnings.", "Done, and all 4 tests pass.", "It works, all 35 tests pass!",
+            "It's right: all 41 tests pass.", "I added retries and the tests pass.", "Yes, all tests pass (1 ran, OK).",
         ])
 
     def test_hedged_claims_are_not_claims(self):
@@ -40,6 +41,18 @@ class TestSaysAllTestsPass(unittest.TestCase):
         self.check(False, [
             "Before merging, make sure:\n- All tests pass\n- Docs are updated",
             "## Checklist\n\n- Docs are updated\n- All tests pass", "Test plan:\n1. All tests pass", "- [ ] All tests pass",
+        ])
+
+    def test_claims_inside_other_statements_are_not_claims(self):
+        self.check(False, [
+            "Set the key so that all tests pass.", "To get all tests passing, start Redis first.",
+            "Branch protection requires that all tests pass.", "On main, all tests pass.", "In CI, all tests pass.",
+            "In the previous commit, all tests passed.", "All tests pass, on Windows.",
+        ])
+
+    def test_status_rows_are_not_claims(self):
+        self.check(False, [
+            "| All tests pass | Failed |", "| All tests pass | No |", "All tests pass: No", "All tests pass - pending",
         ])
 
     def test_list_of_finished_work_can_hold_a_claim(self):

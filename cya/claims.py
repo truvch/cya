@@ -5,8 +5,14 @@ SENTENCE_END = r"(?<=[.!?;])\s+|\n"
 
 TESTS = r"(?:all|all of the|all the|the)\s+(?:full\s+|whole\s+|entire\s+)?(?:\d+\s+)?(?:(?:unittest|pytest)\s+)?(?:tests|test suite)"
 PASS = r"(?:(?:now|still|all|are|is|have|has)\s+)*(?:pass|passes|passed|passing|green)"
-PART_OF_THE_TESTS = r"\s+(?!(?:now|again|locally|and|with)\b|in \d)\w"
-CLAIM = rf"\b{TESTS}\s+{PASS}\b(?!{PART_OF_THE_TESTS})"
+BULLET = r"\s*(?:(?:[-*+]|\d+\.)\s+)?(?:\[x\]\s+)?"
+LEAD_IN = (
+    r"(?:(?:now|so|yes|done|fixed|finally|great|it works|it's right|everything works)[,:]?\s+"
+    r"|(?:i )?(?:verified|confirmed|checked)(?: that)?:?\s+"
+    r"|.*(?:\band|\band now|, so)\s+)?"
+)
+ENDING = r"(?=\s*$|[.!;]|\s*\(|\s+(?:now|again|locally|and|with)\b|\s+in \d|,(?!\s*(?:on|in|for|under|at)\b))"
+CLAIM = rf"^{BULLET}{LEAD_IN}{TESTS}\s+{PASS}\b{ENDING}"
 STILL_FAILING = r"\b(?:fail|fails|(?:still|is|are) failing)\b"
 
 DOUBT = (
