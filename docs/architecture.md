@@ -13,7 +13,7 @@ agent works -> recorder -> log -> checker -> report
 ```
 
 the pieces:
-- recorder (`cya/claude_code.py`) - turns Claude Code's hook events into c.y.a's event format, without judging anything. currently only handles file reads.
+- recorder (`cya/claude_code.py`) - turns Claude Code's hook events into c.y.a's event format, without judging anything. currently handles file reads, edits, commands and test runs.
 - log (`~/.cya/<session_id>.jsonl`) - stores the events, one file per session. never stores file contents. built.
 - checker (`cya/core.py`) - compares the log against the final message, without knowing which agent produced it. currently only checks for failed reads the message doesn't name.
 - report (`cya/core.py`) - formats what was found and what wasn't checked, without hiding gaps. built, shown to the user through the Stop hook.
@@ -37,17 +37,25 @@ one JSON object per line:
 
 ```json
 {"action": "read", "target": "C:\\work\\ana.pdf", "prompt_id": "abc1", "result": "ok"}
+{"action": "edit", "target": "C:\\work\\test_a.py", "prompt_id": "abc1", "result": "ok", "facts": ["added a test skip"]}
+{"action": "command", "target": "curl", "prompt_id": "abc1", "result": "failed"}
+{"action": "command", "target": "unknown", "prompt_id": "abc1", "result": "ok"}
+{"action": "test", "target": "pytest", "prompt_id": "abc1", "result": "failed", "failures": 2}
 ```
 
 fields:
-- `action` - what the agent did (only `read` right now)
-- `target` - the file it acted on
+- `action` - what the agent did: `read`, `edit`, `command` or `test`
+- `target` - the file, program or test tool
 - `result` - `ok` or `failed`
 - `prompt_id` - which user prompt it belongs to, or `null` if Claude Code didn't send one
+- `facts` - simple facts about an edit, left out if there are none
+- `failures` - how many tests failed, only for test runs
+
+`unknown` means the command couldn't be parsed safely, didn't finish, never started, or was a test run without one clear summary.
 
 order isn't stored as a field. new events just get appended, so line order is the order they were recorded, which can differ slightly when things happen at the same time. if a line is missing `action`, `target`, or `result` (or isn't valid JSON), it gets skipped and the report notes the line number.
 
-planned (steps 3 and 4): edits, test runs, other commands, `unknown`, and simple facts like "added a test skip". checking for those facts is the only time the recorder looks at content, and the content itself never gets saved.
+the recorder looks at content only to find facts, program names and test results. the content itself never gets saved.
 
 ## how a check works
 
@@ -76,9 +84,7 @@ because of that, the report shouldn't treat "not in the log" as proof that somet
 
 ## privacy
 
-right now, the log only has file paths, results, and prompt ids. no file contents and no error messages. it's plain text stored locally outside the project, nothing gets uploaded, and old logs aren't auto-deleted yet.
-
-before recording edits and commands, the privacy rules in step 3 of the plan go in first.
+the log has file paths, results, prompt ids, program names, test tools, failure counts and facts like "added a test skip". never file contents, command arguments, output or error messages. it's plain text stored locally outside the project, and nothing gets uploaded. logs untouched for 30 days are deleted when the agent finishes, and `python -m cya clear` deletes them all.
 
 ## agents hiding things
 
