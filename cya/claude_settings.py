@@ -79,11 +79,19 @@ def with_cya_hooks(settings):
     return connected
 
 def save_settings(settings):
-    path = settings_path()
+    path = os.path.realpath(settings_path())
+    new_path = path + ".new-cya"
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(settings, file, indent=2, ensure_ascii=False)
-        file.write("\n")
+    try:
+        with open(new_path, "w", encoding="utf-8") as file:
+            json.dump(settings, file, indent=2, ensure_ascii=False)
+            file.write("\n")
+        if os.path.exists(path):
+            shutil.copymode(path, new_path)
+        os.replace(new_path, path)
+    finally:
+        if os.path.exists(new_path):
+            os.remove(new_path)
 
 def connect():
     settings = load_settings()

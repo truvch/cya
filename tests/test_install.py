@@ -109,6 +109,17 @@ class TestInstall(InstallTestCase):
         with open(self.settings + ".before-cya", encoding="utf-8") as file:
             assert file.read() == '{"model": "opus"}'
 
+    def test_failed_write_leaves_the_settings_alone(self):
+        self.write('{"model": "opus"}')
+
+        with patch("cya.claude_settings.json.dump", side_effect=OSError("disk full")):
+            exit_code, output = self.run_command("install")
+
+        assert exit_code == 1
+        assert "nothing was changed" in output
+        assert self.read() == '{"model": "opus"}'
+        assert not os.path.exists(self.settings + ".new-cya")
+
     def test_settings_that_cannot_be_understood_are_left_alone(self):
         for text in ['{"model": ', "[]", '{"hooks": []}', '{"hooks": {"Stop": {}}}', '{"hooks": {"Stop": ["x"]}}']:
             self.write(text)
