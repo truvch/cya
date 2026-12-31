@@ -127,3 +127,60 @@ class TestInstall(InstallTestCase):
         assert exit_code == 0
         assert not register.called
         assert "normal terminal" in output
+
+
+class TestUninstall(InstallTestCase):
+    def test_uninstall_restores_the_settings(self):
+        for settings in [{"model": "opus"}, {"hooks": {"Stop": [OTHER_HOOK], "PreToolUse": [OTHER_HOOK]}}]:
+            self.write(json.dumps(settings))
+
+            self.run_command("install")
+            exit_code, _ = self.run_command("uninstall")
+
+            assert exit_code == 0
+            assert json.loads(self.read()) == settings
+
+    def test_uninstall_keeps_a_hook_that_shares_a_group_with_cya(self):
+        self.run_command("install")
+        settings = json.loads(self.read())
+        settings["hooks"]["Stop"][0]["hooks"].append(OTHER_HOOK["hooks"][0])
+        self.write(json.dumps(settings))
+
+        self.run_command("uninstall")
+
+        assert json.loads(self.read()) == {"hooks": {"Stop": [{"hooks": OTHER_HOOK["hooks"]}]}}
+
+    def test_uninstall_without_install_changes_nothing(self):
+        assert self.run_command("uninstall")[0] == 0
+        assert not os.path.exists(self.settings)
+
+        self.write('{"model":   "opus"}')
+        self.run_command("uninstall")
+
+        assert self.read() == '{"model":   "opus"}'
+
+    def test_uninstall_keeps_the_logs_and_says_how_to_delete_them(self):
+        folder = os.path.join(os.path.dirname(self.settings), ".cya")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "a.jsonl"), "w", encoding="utf-8"):
+            pass
+
+        _, output = self.run_command("uninstall")
+
+        assert os.listdir(folder) == ["a.jsonl"]
+        assert "cya clear" in output
+
+    def test_uninstall_leaves_settings_it_cannot_understand(self):
+        self.write("{")
+
+        assert self.run_command("uninstall")[0] == 1
+        assert self.read() == "{"
+
+    def test_uninstall_in_the_desktop_app_says_the_sender_is_still_there(self):
+        with (
+            patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}),
+            patch("cya.__main__.sys.platform", "win32"),
+        ):
+            _, output = self.run_command("uninstall")
+
+        assert "normal terminal" in output

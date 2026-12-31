@@ -1,6 +1,6 @@
 import sys
 
-from cya.claude_settings import connect, in_desktop_app, settings_path
+from cya.claude_settings import connect, disconnect, in_desktop_app, settings_path
 from cya.core import delete_logs, list_logs, log_folder
 from cya.windows_sender import register, unregister
 
@@ -33,6 +33,27 @@ def install():
     install_sender()
     return 0
 
+def uninstall_sender():
+    if sys.platform != "win32":
+        return
+    if in_desktop_app():
+        print("run `cya uninstall` from a normal terminal too, to remove the C.Y.A notification sender.")
+        return
+
+    unregister()
+
+def uninstall():
+    try:
+        disconnect()
+    except (OSError, ValueError) as error:
+        print(f"nothing was changed: {settings_path()} could not be used ({error}).")
+        return 1
+
+    print("c.y.a is no longer connected to Claude Code.")
+    uninstall_sender()
+    print("your logs are still there. `cya clear` deletes them.")
+    return 0
+
 def main(arguments):
     if arguments not in (["install"], ["uninstall"], ["clear"]):
         print("usage: cya install | uninstall | clear")
@@ -43,13 +64,7 @@ def main(arguments):
     if arguments == ["install"]:
         return install()
 
-    if sys.platform != "win32":
-        print("nothing to do: c.y.a only shows notifications on Windows.")
-        return 0
-
-    unregister()
-    print("C.Y.A is no longer registered as a notification sender.")
-    return 0
+    return uninstall()
 
 def run():
     return main(sys.argv[1:])

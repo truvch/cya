@@ -60,8 +60,10 @@ def without_cya_hooks(settings):
         if kept_groups or not groups:
             events[event] = kept_groups
 
-    cleaned = {**settings, "hooks": events}
-    if not events and settings.get("hooks"):
+    cleaned = {**settings}
+    if events:
+        cleaned["hooks"] = events
+    elif settings.get("hooks"):
         del cleaned["hooks"]
     return cleaned
 
@@ -94,3 +96,9 @@ def connect():
     if os.path.exists(path) and HOOK_MODULE not in json.dumps(settings):
         shutil.copyfile(path, path + ".before-cya")
     save_settings(connected)
+
+def disconnect():
+    settings = load_settings()
+    cleaned = without_cya_hooks(settings)
+    if cleaned != settings:
+        save_settings(cleaned)

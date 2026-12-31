@@ -93,4 +93,5 @@ class TestCommands(unittest.TestCase):
             assert self.run_command(arguments) == (1, False, False), arguments
 
     def test_other_systems_do_nothing(self):
-        assert self.run_command(["install"], platform="linux") == (0, False, False)
+        for name in ["install", "uninstall"]:
+            assert self.run_command([name], platform="linux") == (0, False, False), name
