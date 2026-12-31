@@ -224,6 +224,15 @@ class TestTestRunToEvent(unittest.TestCase):
 
         assert record_to_event(record)["failures"] == 1
 
+    def test_run_that_has_not_finished_is_unknown(self):
+        for unfinished in [{"backgroundTaskId": "b1"}, {"interrupted": True}]:
+            record = {
+                **COMMAND_WORKED, "tool_input": {"command": "pytest"},
+                "tool_response": {"stdout": "1 passed in 0.10s", **unfinished},
+            }
+
+            assert record_to_event(record)["target"] == "unknown", unfinished
+
     def test_unclear_run_is_unknown(self):
         no_summary = {**COMMAND_WORKED, "tool_input": {"command": "pytest -qq"}}
         passed_but_failed = {**COMMAND_FAILED, "tool_input": {"command": "pytest"}, "error": "1 passed in 0.10s"}

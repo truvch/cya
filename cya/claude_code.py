@@ -53,9 +53,9 @@ def edit_event(record):
 
 def command_finished(record):
     response = record.get("tool_response", {})
-    if response.get("backgroundTaskId") or response.get("interrupted"):
-        return False
+    return not response.get("backgroundTaskId") and not response.get("interrupted")
 
+def command_started(record):
     return not re.search(NEVER_STARTED, record.get("error", ""))
 
 def command_output(record):
@@ -76,12 +76,15 @@ def test_run_event(record, tool):
     return event
 
 def command_event(record):
+    if not command_finished(record):
+        return new_event(record, "command", UNKNOWN)
+
     command = record.get("tool_input", {}).get("command", "")
     test_tool = find_test_tool(command)
     if test_tool:
         return test_run_event(record, test_tool)
 
-    if not command_finished(record):
+    if not command_started(record):
         return new_event(record, "command", UNKNOWN)
 
     return new_event(record, "command", program_name(command))
