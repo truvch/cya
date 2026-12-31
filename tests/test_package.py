@@ -1,4 +1,6 @@
+import contextlib
 import importlib
+import io
 import os
 import tomllib
 import unittest
@@ -16,6 +18,13 @@ class TestPackage(unittest.TestCase):
         module, function = command.split(":")
 
         assert callable(getattr(importlib.import_module(module), function))
+
+    def test_usage_works_without_cya_on_the_path(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            __main__.main([])
+
+        assert "python -m cya install" in output.getvalue()
 
     def test_the_cya_command_passes_its_arguments_on(self):
         with patch("sys.argv", ["cya", "clear"]), patch("cya.__main__.main", return_value=1) as main:

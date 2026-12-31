@@ -132,5 +132,5 @@ def connection_status():
     if not list_cya_hooks(settings):
         return "not connected"
     if not is_connected(settings):
-        return "out of date. run `cya install` again."
+        return "out of date. run `python -m cya install` again."
     return "connected"

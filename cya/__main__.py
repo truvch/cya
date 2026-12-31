@@ -16,7 +16,7 @@ def install_sender():
     if sys.platform != "win32":
         return
     if in_desktop_app() and not is_registered():
-        print("notifications will come from PowerShell. run `cya install` from a normal terminal to change that.")
+        print("notifications will come from PowerShell. run `python -m cya install` from a normal terminal to change that.")
         return
 
     if not in_desktop_app():
@@ -42,7 +42,7 @@ def uninstall_sender():
     if sys.platform != "win32":
         return
     if in_desktop_app():
-        print("run `cya uninstall` from a normal terminal too, to remove the C.Y.A notification sender.")
+        print("run `python -m cya uninstall` from a normal terminal too, to remove the C.Y.A notification sender.")
         return
 
     unregister()
@@ -56,7 +56,7 @@ def uninstall():
 
     print("c.y.a is no longer connected to Claude Code.")
     uninstall_sender()
-    print("your logs are still there. `cya clear` deletes them.")
+    print("your logs are still there. `python -m cya clear` deletes them.")
     return 0
 
 def sender_status():
@@ -81,7 +81,7 @@ def status():
 
 def main(arguments):
     if arguments not in (["install"], ["status"], ["uninstall"], ["clear"]):
-        print("usage: cya install | status | uninstall | clear")
+        print("usage: python -m cya install | status | uninstall | clear")
         return 1
 
     if arguments == ["clear"]:

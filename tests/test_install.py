@@ -172,7 +172,7 @@ class TestInstall(InstallTestCase):
 
         assert exit_code == 0
         assert not register.called
-        assert "normal terminal" in output
+        assert "`python -m cya install` from a normal terminal" in output
 
 
 class TestUninstall(InstallTestCase):
@@ -214,7 +214,7 @@ class TestUninstall(InstallTestCase):
         _, output = self.run_command("uninstall")
 
         assert os.listdir(folder) == ["a.jsonl"]
-        assert "cya clear" in output
+        assert "`python -m cya clear`" in output
 
     def test_uninstall_leaves_settings_it_cannot_understand(self):
         self.write("{")
@@ -229,7 +229,7 @@ class TestUninstall(InstallTestCase):
         ):
             _, output = self.run_command("uninstall")
 
-        assert "normal terminal" in output
+        assert "`python -m cya uninstall` from a normal terminal" in output
 
 
 class TestStatus(InstallTestCase):
@@ -254,7 +254,7 @@ class TestStatus(InstallTestCase):
         with patch("cya.claude_settings.sys.executable", "C:/old/python.exe"):
             self.run_command("install")
 
-        assert "hooks: out of date. run `cya install` again." in self.run_command("status")[1]
+        assert "hooks: out of date. run `python -m cya install` again." in self.run_command("status")[1]
 
     def test_status_names_the_notification_sender(self):
         for platform, registered, expected in [
