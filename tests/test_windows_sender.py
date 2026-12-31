@@ -1,6 +1,8 @@
 import contextlib
 import io
+import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 from cya import windows_sender
@@ -70,6 +72,8 @@ class TestWindowsSender(unittest.TestCase):
 class TestCommands(unittest.TestCase):
     def run_command(self, arguments, platform="win32"):
         with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": folder, "CLAUDE_CODE_ENTRYPOINT": ""}),
             patch("cya.__main__.sys.platform", platform),
             patch("cya.__main__.register") as register,
             patch("cya.__main__.unregister") as unregister,

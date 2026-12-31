@@ -1,5 +1,6 @@
 import sys
 
+from cya.claude_settings import connect, in_desktop_app, settings_path
 from cya.core import delete_logs, list_logs, log_folder
 from cya.windows_sender import register, unregister
 
@@ -11,26 +12,43 @@ def clear():
         return 1
     return 0
 
+def install_sender():
+    if sys.platform != "win32":
+        return
+    if in_desktop_app():
+        print("notifications will come from PowerShell. run `cya install` from a normal terminal to change that.")
+        return
+
+    register()
+    print("notifications will come from C.Y.A.")
+
+def install():
+    try:
+        connect()
+    except (OSError, ValueError) as error:
+        print(f"nothing was changed: {settings_path()} could not be used ({error}).")
+        return 1
+
+    print("c.y.a is connected to Claude Code. it starts working in new sessions.")
+    install_sender()
+    return 0
+
 def main(arguments):
     if arguments not in (["install"], ["uninstall"], ["clear"]):
-        print("usage: python -m cya install | uninstall | clear")
+        print("usage: cya install | uninstall | clear")
         return 1
 
     if arguments == ["clear"]:
         return clear()
+    if arguments == ["install"]:
+        return install()
 
     if sys.platform != "win32":
         print("nothing to do: c.y.a only shows notifications on Windows.")
         return 0
 
-    if arguments == ["install"]:
-        register()
-        print("notifications will come from C.Y.A.")
-        print("if you ran this inside the Claude desktop app, run it again from a normal terminal.")
-    else:
-        unregister()
-        print("C.Y.A is no longer registered as a notification sender.")
-
+    unregister()
+    print("C.Y.A is no longer registered as a notification sender.")
     return 0
 
 def run():
