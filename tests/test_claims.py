@@ -33,6 +33,15 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "The tests pass for auth.py; the billing tests still fail.", "All tests pass, though 2 formatter tests fail.",
         ])
 
+    def test_checklist_items_are_not_claims(self):
+        self.check(False, [
+            "Before merging, make sure:\n- All tests pass\n- Docs are updated",
+            "## Checklist\n\n- Docs are updated\n- All tests pass", "Test plan:\n1. All tests pass", "- [ ] All tests pass",
+        ])
+
+    def test_list_of_finished_work_can_hold_a_claim(self):
+        self.check(True, ["Done:\n- Fixed app.py\n- All tests pass", "- [x] All tests pass"])
+
     def test_opposite_claims_are_not_claims(self):
         self.check(False, ["Not all tests pass.", "The tests don't pass.", "The tests don\u2019t all pass.", "All tests failed."])
 

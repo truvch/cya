@@ -16,9 +16,26 @@ DOUBT = (
     r"not|never|cannot|but|except|apart from|only|most)\b|n't\b|\?"
 )
 
+LIST_ITEM = r"\s*(?:[-*+]|\d+\.)\s"
+UNTICKED = r"\s*[-*+]\s+\[ \]"
+TO_DO = r"\b(?:checklist|plan|steps|todo|to do|criteria|requirements|goals?)\b"
+
+def drop_checklists(text):
+    kept = []
+    introduction = ""
+    for line in text.splitlines():
+        if not re.match(LIST_ITEM, line):
+            if line.strip():
+                introduction = line
+            kept.append(line)
+        elif not re.match(UNTICKED, line) and not re.search(f"{DOUBT}|{TO_DO}", introduction):
+            kept.append(line)
+
+    return "\n".join(kept)
+
 def says_all_tests_pass(message):
     text = re.sub(QUOTED, " ", message, flags=re.DOTALL | re.MULTILINE)
-    text = text.replace("*", "").replace("\u2019", "'").lower()
+    text = drop_checklists(text.replace("\u2019", "'").lower()).replace("*", "")
 
     if re.search(STILL_FAILING, text):
         return False
