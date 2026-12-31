@@ -4,7 +4,7 @@ import sys
 import os 
 
 from cya.commands import UNKNOWN, program_name
-from cya.core import check_failed_reads, delete_old_logs, save_event
+from cya.core import check_failed_reads, delete_old_logs, log_folder, save_event
 from cya.notify import notify
 from cya.runs import count_failures, find_test_tool
 
@@ -100,8 +100,7 @@ def record_to_event(record):
 
 def log_path(record):
     session_id = record["session_id"]
-    path = os.path.expanduser(f"~/.cya/{session_id}.jsonl")
-    return path
+    return f"{log_folder()}/{session_id}.jsonl"
 
 def stop_message(record):
     prompt_id = record.get("prompt_id")
@@ -120,7 +119,7 @@ def main():
         report = stop_message(data)
         print(json.dumps({"systemMessage": report}))
         notify(report)
-        delete_old_logs(os.path.dirname(log_path(data)))
+        delete_old_logs(log_folder())
         return
 
     event = record_to_event(data)

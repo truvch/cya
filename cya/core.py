@@ -220,6 +220,9 @@ def check_failed_reads(path_to_log, message, prompt_id):
 
     return "\n".join(lines)
 
+def log_folder():
+    return os.path.expanduser("~/.cya")
+
 def list_logs(folder):
     if not os.path.isdir(folder):
         return []

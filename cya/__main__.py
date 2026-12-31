@@ -1,11 +1,23 @@
 import sys
 
+from cya.core import delete_logs, list_logs, log_folder
 from cya.windows_sender import register, unregister
 
-def main(arguments):
-    if arguments not in (["install"], ["uninstall"]):
-        print("usage: python -m cya install | uninstall")
+def clear():
+    found = len(list_logs(log_folder()))
+    deleted = delete_logs(log_folder())
+    print(f"deleted {deleted} of {found} logs.")
+    if deleted < found:
         return 1
+    return 0
+
+def main(arguments):
+    if arguments not in (["install"], ["uninstall"], ["clear"]):
+        print("usage: python -m cya install | uninstall | clear")
+        return 1
+
+    if arguments == ["clear"]:
+        return clear()
 
     if sys.platform != "win32":
         print("nothing to do: c.y.a only shows notifications on Windows.")
