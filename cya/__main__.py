@@ -1,6 +1,6 @@
 import sys
 
-from cya.claude_settings import connect, connection_status, disconnect, in_desktop_app, settings_path
+from cya.claude_settings import connect, connection_status, disconnect, in_desktop_app, is_installed, settings_path
 from cya.core import delete_logs, list_logs, log_folder
 from cya.windows_sender import is_registered, register, unregister
 
@@ -23,6 +23,10 @@ def install_sender():
     print("notifications will come from C.Y.A.")
 
 def install():
+    if not is_installed():
+        print("nothing was changed: install c.y.a first, with `pip install git+https://github.com/truvch/cya`.")
+        return 1
+
     try:
         connect()
     except (OSError, ValueError) as error:

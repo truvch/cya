@@ -74,6 +74,7 @@ class TestCommands(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as folder,
             patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": folder, "CLAUDE_CODE_ENTRYPOINT": ""}),
+            patch("cya.__main__.is_installed", return_value=True),
             patch("cya.__main__.sys.platform", platform),
             patch("cya.__main__.register") as register,
             patch("cya.__main__.unregister") as unregister,

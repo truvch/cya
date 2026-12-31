@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from cya.__main__ import main
+from cya.claude_settings import is_installed
 
 OTHER_HOOK = {"matcher": "Bash", "hooks": [{"type": "command", "command": "other-tool"}]}
 
@@ -23,6 +24,7 @@ class InstallTestCase(unittest.TestCase):
         }
         for replacement in [
             patch.dict(os.environ, home),
+            patch("cya.__main__.is_installed", return_value=True),
             patch("cya.__main__.register"),
             patch("cya.__main__.unregister"),
         ]:
@@ -42,6 +44,17 @@ class InstallTestCase(unittest.TestCase):
     def read(self):
         with open(self.settings, encoding="utf-8") as file:
             return file.read()
+
+
+class TestIsInstalled(unittest.TestCase):
+    def test_a_python_that_cannot_find_cya_is_noticed(self):
+        for exit_code, expected in [(0, True), (1, False)]:
+            with patch("cya.claude_settings.subprocess.run") as run:
+                run.return_value.returncode = exit_code
+
+                assert is_installed() is expected
+
+            assert run.call_args.args[0] == [sys.executable, "-E", "-P", "-c", "import cya.claude_code"]
 
 
 class TestInstall(InstallTestCase):
@@ -119,6 +132,14 @@ class TestInstall(InstallTestCase):
         assert "nothing was changed" in output
         assert self.read() == '{"model": "opus"}'
         assert not os.path.exists(self.settings + ".new-cya")
+
+    def test_install_needs_the_pip_package(self):
+        with patch("cya.__main__.is_installed", return_value=False):
+            exit_code, output = self.run_command("install")
+
+        assert exit_code == 1
+        assert "pip install" in output
+        assert not os.path.exists(self.settings)
 
     def test_settings_that_cannot_be_understood_are_left_alone(self):
         for text in ['{"model": ', "[]", '{"hooks": []}', '{"hooks": {"Stop": {}}}', '{"hooks": {"Stop": ["x"]}}']:

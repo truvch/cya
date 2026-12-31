@@ -2,6 +2,7 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 
 from cya.claude_code import COMMAND_TOOLS, EDIT_TOOLS
@@ -19,6 +20,10 @@ def in_desktop_app():
 def hook_command():
     python = sys.executable.replace("\\", "/")
     return f"{shlex.quote(python)} -E -P {HOOK_MODULE}"
+
+def is_installed():
+    command = [sys.executable, "-E", "-P", "-c", "import cya.claude_code"]
+    return subprocess.run(command, capture_output=True).returncode == 0
 
 def is_understood(settings):
     if not isinstance(settings, dict) or not isinstance(settings.get("hooks", {}), dict):
