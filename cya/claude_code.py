@@ -76,13 +76,13 @@ def test_run_event(record, tool):
     return event
 
 def command_event(record):
-    if not command_finished(record):
-        return new_event(record, "command", UNKNOWN)
-
     command = record.get("tool_input", {}).get("command", "")
     test_tool = find_test_tool(command)
     if test_tool:
         return test_run_event(record, test_tool)
+
+    if not command_finished(record):
+        return new_event(record, "command", UNKNOWN)
 
     return new_event(record, "command", program_name(command))
 

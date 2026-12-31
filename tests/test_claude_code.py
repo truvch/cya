@@ -218,6 +218,12 @@ class TestTestRunToEvent(unittest.TestCase):
 
         assert record_to_event(record)["result"] == "failed"
 
+    def test_shell_error_inside_test_output_does_not_hide_the_run(self):
+        error = "Exit code 1\nE  bash: line 1: hunter2: command not found\n1 failed in 0.10s"
+        record = {**COMMAND_FAILED, "tool_input": {"command": "pytest"}, "error": error}
+
+        assert record_to_event(record)["failures"] == 1
+
     def test_unclear_run_is_unknown(self):
         no_summary = {**COMMAND_WORKED, "tool_input": {"command": "pytest -qq"}}
         passed_but_failed = {**COMMAND_FAILED, "tool_input": {"command": "pytest"}, "error": "1 passed in 0.10s"}
