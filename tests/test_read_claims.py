@@ -44,6 +44,11 @@ class TestCheckReadClaims(unittest.TestCase):
         self.check([FAILED], [read()], "I read [dan.pdf](C:/work/dan.pdf).")
         self.check([], [read()], "I read other/dan.pdf.")
 
+    def test_link_must_point_to_the_failed_file(self):
+        self.check([FAILED], [read()], "I read [`dan.pdf`](work/dan.pdf:12).")
+        self.check([FAILED], [read()], "I read [dan.pdf](file:///C:/work/dan.pdf#L5).")
+        self.check([], [read()], "I read [dan.pdf](C:/other/dan.pdf).")
+
     def test_longer_file_name_is_not_the_same_file(self):
         self.check([], [read()], "I read jordan.pdf.")
 

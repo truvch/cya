@@ -10,7 +10,7 @@ from cya.commands import may_run_tests
 DAYS_TO_KEEP_LOGS = 30
 SECONDS_PER_DAY = 24 * 60 * 60
 
-LINK = r"\[([^\]\n]+)\]\([^)\n]*\)"
+LINK = r"\[[^\]\n]+\]\(([^)#\n]*)[^)\n]*\)"
 FOLDERS = r"(?:[^\s`\"'()\[\]*]*[\\/])?"
 
 def is_same_file(path, other_path):
