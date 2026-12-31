@@ -1,7 +1,9 @@
 import os
 import tempfile
+import time
 import unittest
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_failed_reads
+from unittest.mock import patch
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_failed_reads, delete_logs, delete_old_logs
 
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
 
@@ -584,6 +586,49 @@ class TestSaveEvent(unittest.TestCase):
         save_event(second, self.path)
 
         assert list_events(self.path) == ([first, second], [])
+
+class TestDeleteLogs(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+
+    def add_file(self, name, days_old):
+        path = os.path.join(self.folder, name)
+        with open(path, "w", encoding="utf-8"):
+            pass
+        changed = time.time() - days_old * 24 * 60 * 60
+        os.utime(path, (changed, changed))
+
+    def test_only_logs_older_than_30_days_are_deleted(self):
+        self.add_file("old.jsonl", 31)
+        self.add_file("recent.jsonl", 29)
+
+        assert delete_old_logs(self.folder) == 1
+        assert os.listdir(self.folder) == ["recent.jsonl"]
+
+    def test_all_logs_can_be_deleted(self):
+        self.add_file("old.jsonl", 31)
+        self.add_file("recent.jsonl", 0)
+
+        assert delete_logs(self.folder) == 2
+        assert os.listdir(self.folder) == []
+
+    def test_other_files_are_kept(self):
+        self.add_file("icon.png", 31)
+
+        assert delete_old_logs(self.folder) == 0
+        assert delete_logs(self.folder) == 0
+        assert os.listdir(self.folder) == ["icon.png"]
+
+    def test_missing_folder_is_fine(self):
+        assert delete_logs(os.path.join(self.folder, "nothing")) == 0
+
+    def test_log_that_cannot_be_deleted_is_not_counted(self):
+        self.add_file("a.jsonl", 0)
+
+        with patch("cya.core.os.remove", side_effect=PermissionError):
+            assert delete_logs(self.folder) == 0
 
 class TestEventsForPrompt(unittest.TestCase):
     ana = {"action": "read", "target": "ana.pdf", "result": "ok", "prompt_id": "abc1"}

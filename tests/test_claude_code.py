@@ -321,6 +321,21 @@ class TestStop(unittest.TestCase):
 
         notify.assert_called_once_with("Not checked: Claude Code sent no prompt id.")
 
+    def test_old_logs_are_deleted_after_the_report(self):
+        with tempfile.TemporaryDirectory() as home:
+            old = os.path.join(home, ".cya", "old.jsonl")
+            os.makedirs(os.path.dirname(old))
+            with open(old, "w", encoding="utf-8"):
+                pass
+            os.utime(old, (0, 0))
+            stdin = io.TextIOWrapper(io.BytesIO(json.dumps(STOP).encode("utf-8")))
+
+            with patch("sys.stdin", stdin), patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    main()
+
+            assert not os.path.exists(old)
+
     def test_recording_a_read_prints_nothing(self):
         assert self.run_hooks([FAILED]) == ""
 

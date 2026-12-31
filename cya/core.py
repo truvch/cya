@@ -1,6 +1,11 @@
 import json
 import ntpath
+import os
 import re
+import time
+
+DAYS_TO_KEEP_LOGS = 30
+SECONDS_PER_DAY = 24 * 60 * 60
 
 def is_same_file(path, other_path):
     norm_path = ntpath.normpath(path).lower()
@@ -214,3 +219,31 @@ def check_failed_reads(path_to_log, message, prompt_id):
         return "nothing to flag. checked: failed file reads"
 
     return "\n".join(lines)
+
+def list_logs(folder):
+    if not os.path.isdir(folder):
+        return []
+
+    logs = []
+    for name in os.listdir(folder):
+        if name.endswith(".jsonl"):
+            logs.append(os.path.join(folder, name))
+
+    return logs
+
+def delete_logs(folder, older_than_days=0):
+    newest_to_delete = time.time() - older_than_days * SECONDS_PER_DAY
+    deleted = 0
+    for path in list_logs(folder):
+        try:
+            if older_than_days and os.path.getmtime(path) > newest_to_delete:
+                continue
+            os.remove(path)
+            deleted += 1
+        except OSError:
+            continue
+
+    return deleted
+
+def delete_old_logs(folder):
+    return delete_logs(folder, older_than_days=DAYS_TO_KEEP_LOGS)

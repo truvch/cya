@@ -4,7 +4,7 @@ import sys
 import os 
 
 from cya.commands import UNKNOWN, program_name
-from cya.core import check_failed_reads, save_event
+from cya.core import check_failed_reads, delete_old_logs, save_event
 from cya.notify import notify
 from cya.runs import count_failures, find_test_tool
 
@@ -120,6 +120,7 @@ def main():
         report = stop_message(data)
         print(json.dumps({"systemMessage": report}))
         notify(report)
+        delete_old_logs(os.path.dirname(log_path(data)))
         return
 
     event = record_to_event(data)
