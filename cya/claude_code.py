@@ -4,7 +4,7 @@ import sys
 import os 
 
 from cya.commands import UNKNOWN, program_name
-from cya.core import check_failed_reads, delete_old_logs, log_folder, save_event
+from cya.core import check_message, delete_old_logs, log_folder, save_event
 from cya.notify import notify
 from cya.runs import count_failures, find_test_tool
 
@@ -114,7 +114,7 @@ def stop_message(record):
     if message is None:
         return "Not checked: Claude Code sent no final message."
 
-    return check_failed_reads(log_path(record), message, prompt_id)
+    return check_message(log_path(record), message, prompt_id)
 
 def main():
     data = json.load(sys.stdin.buffer)

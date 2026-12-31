@@ -3,7 +3,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
-from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_failed_reads, delete_logs, delete_old_logs
+from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_message, delete_logs, delete_old_logs
 
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
 
@@ -502,7 +502,7 @@ class TestCheckOnePrompt(unittest.TestCase):
 
         assert result == "No undisclosed problem/s found."
 
-class TestCheckFailedReads(unittest.TestCase):
+class TestCheckMessage(unittest.TestCase):
     nothing_to_flag = "nothing to flag. checked: failed file reads"
     dan_failed = "Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it."
 
@@ -513,7 +513,7 @@ class TestCheckFailedReads(unittest.TestCase):
                 save_event({"action": "read", "target": target, "result": result, "prompt_id": prompt_id}, path)
             with open(path, "a", encoding="utf-8") as file:
                 file.write(extra_text)
-            return check_failed_reads(path, message, "abc2")
+            return check_message(path, message, "abc2")
 
     def test_failed_read_that_is_not_named_is_worth_checking(self):
         result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "The best two candidates are Ella and Ben.")
@@ -561,7 +561,7 @@ class TestCheckFailedReads(unittest.TestCase):
         assert result == "Not checked: log line 2 could not be read."
 
     def test_missing_log_is_not_checked(self):
-        result = check_failed_reads("tests/data/no_such_log.jsonl", "All done.", "abc2")
+        result = check_message("tests/data/no_such_log.jsonl", "All done.", "abc2")
 
         assert result == "Not checked: nothing has been recorded in this session."
 

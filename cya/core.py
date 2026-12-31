@@ -205,7 +205,7 @@ def unnamed_failed_reads(events, message):
 
     return unnamed
 
-def check_failed_reads(path_to_log, message, prompt_id):
+def check_message(path_to_log, message, prompt_id):
     try:
         events, bad_lines = list_events(path_to_log)
     except FileNotFoundError:
