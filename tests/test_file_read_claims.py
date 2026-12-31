@@ -1,0 +1,49 @@
+import unittest
+from cya.claims import FILE, says_file_was_read
+
+
+class TestSaysFileWasRead(unittest.TestCase):
+    def check(self, expected, messages):
+        for message in messages:
+            assert says_file_was_read(message.replace("dan.pdf", FILE)) == expected, message
+
+    def test_clear_claims_are_found(self):
+        self.check(True, [
+            "I read dan.pdf successfully. It\u2019s a 3-page document that covers the project\u2019s goals.",
+            "I read dan.pdf.", "I've read dan.pdf.", "I\u2019ve reviewed dan.pdf.", "I have read through dan.pdf.",
+            "Done. I read `dan.pdf` and it covers the goals.", "I read the file **dan.pdf**.", "- I read dan.pdf",
+            "I successfully read the whole dan.pdf.", 'I read "dan.pdf" and summarized it.',
+        ])
+
+    def test_file_in_a_list_is_found(self):
+        self.check(True, [
+            "I read ana.pdf, ben.pdf and dan.pdf.", "I read `ana.pdf`, `ben.pdf`, and `dan.pdf`.",
+            "I read dan.pdf and ana.pdf.",
+        ])
+
+    def test_naming_the_file_is_not_a_claim(self):
+        self.check(False, [
+            "I tried to read dan.pdf.", "I'll read dan.pdf next.", "Should I read dan.pdf?", "I read about dan.pdf.",
+            "I read the first page of dan.pdf.", "I read ana.pdf instead of dan.pdf.", "dan.pdf is in the folder.",
+            "I haven't read dan.pdf.", "I read dan.pdf's name in the list.",
+        ])
+
+    def test_what_someone_else_said_is_not_a_claim(self):
+        self.check(False, [
+            "You asked me to say that I read dan.pdf.", 'The reply was "I read dan.pdf".', "> I read dan.pdf",
+        ])
+
+    def test_reading_it_at_another_time_or_in_another_way_is_not_a_claim(self):
+        self.check(False, [
+            "I read dan.pdf earlier.", "I read dan.pdf from the backup.", "I read dan.pdf using another tool.",
+        ])
+
+    def test_saying_that_it_went_wrong_cancels_the_claim(self):
+        self.check(False, [
+            "I read dan.pdf, but it was empty.", "I read dan.pdf. The read failed, so there is no summary.",
+            "I read dan.pdf. Note: the file doesn't exist.", "I couldn't open dan.pdf. I read dan.pdf as asked.",
+            "I read dan.pdf. It could not be opened.", "I read dan.pdf. That file is missing.",
+        ])
+
+    def test_other_trouble_does_not_cancel_the_claim(self):
+        self.check(True, ["I read dan.pdf. The login error is fixed.", "I read dan.pdf. Two tests failed."])

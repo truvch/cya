@@ -61,3 +61,40 @@ def find_tests_pass_claim(message):
 
 def says_all_tests_pass(message):
     return find_tests_pass_claim(message) != ""
+
+FILE = "thisfile"
+MARKED_FILE = rf"[`\"\u201c*]+{FILE}[`\"\u201d*]+"
+CODE_FILE = r"`([^`\s]+\.\w+)`"
+OTHER_FILES = r"(?:[^\s,]+\.\w+,?\s+(?:and\s+)?)*"
+
+READ_IT = (
+    r"i(?:'ve| have)?\s+(?:(?:just|now|also|already|successfully|carefully|fully|then)\s+)*"
+    r"(?:read through|read|reviewed|went through)"
+)
+WHOLE_FILE = r"(?:(?:the file|all of|the whole|the entire|the full|the contents of)\s+)?"
+ANOTHER_WAY = r"\s+(?:from|via|using|through|with)\b"
+READ_CLAIM = (
+    rf"^{BULLET}(?:(?:done|yes|ok|okay|sure|first)[,:]?\s+)?"
+    rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}\b(?!'|{ANOTHER_WAY})"
+)
+
+TROUBLE = (
+    r"n't\b|\b(?:not|cannot|unable|fail|fails|failed|failure|missing|error|errors|no such|"
+    r"unreadable|damaged|corrupt|corrupted|empty|blocked|denied)\b"
+)
+ABOUT_THE_FILE = rf"\b(?:{FILE}|file|files|document|pdf|read|reading|open|opened|opening|it|tool)\b"
+
+def says_file_was_read(marked_message):
+    text = marked_message.replace("\u2019", "'").lower()
+    text = re.sub(MARKED_FILE, FILE, text)
+    text = re.sub(CODE_FILE, r"\1", text)
+    text = re.sub(QUOTED, " ", text, flags=re.DOTALL | re.MULTILINE).replace("*", "")
+
+    claimed = False
+    for sentence in re.split(SENTENCE_END, text):
+        if re.search(TROUBLE, sentence) and re.search(ABOUT_THE_FILE, sentence):
+            return False
+        if re.search(READ_CLAIM, sentence) and not re.search(DOUBT, sentence):
+            claimed = True
+
+    return claimed
