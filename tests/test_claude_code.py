@@ -262,6 +262,7 @@ class TestTestRunToEvent(unittest.TestCase):
     def test_chain_without_one_clear_test_run_is_unknown(self):
         for command, output in [
             ("pytest a; pytest b", "1 passed in 0.10s\n1 failed in 0.10s"),
+            ("pytest a && pytest missing", "1 passed in 0.10s\nERROR: file or directory not found: missing"),
             ("pytest | grep hunter2", ""),
             ("pytest; python -m unittest", "1 passed in 0.10s"),
         ]:

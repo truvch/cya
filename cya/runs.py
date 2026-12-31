@@ -29,7 +29,7 @@ def find_test_tool(command):
     found = ""
     for part in split_command(command):
         tool = part_test_tool(part)
-        if found and tool and tool != found:
+        if found and tool:
             return UNKNOWN
         found = found or tool
 

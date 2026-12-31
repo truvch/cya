@@ -32,9 +32,12 @@ class TestFindTestTool(unittest.TestCase):
     def test_finds_the_test_tool_inside_a_chain(self):
         self.check("pytest", [
             "pytest | tail -5", "python -m pytest | tail", "pytest && echo done", "pytest 2>&1 | tail", "ls; pytest",
-            "cd a && cd b && pytest", "cd $DIR && pytest", "npm test; pytest", "pytest a; pytest b", "ls\npytest",
+            "cd a && cd b && pytest", "cd $DIR && pytest", "npm test; pytest", "ls\npytest",
         ])
         self.check("unittest", ["python -m unittest 2>&1 | tail -3"])
+
+    def test_two_runs_of_one_test_tool_are_unknown(self):
+        self.check("unknown", ["pytest a; pytest b", "pytest a && python -m pytest b"])
 
     def test_two_different_test_tools_are_unknown(self):
         self.check("unknown", ["pytest; python -m unittest", "python -m unittest | tail && python -m pytest | tail"])
