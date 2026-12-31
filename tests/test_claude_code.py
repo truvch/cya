@@ -190,6 +190,44 @@ class TestCommandToEvent(unittest.TestCase):
             assert event["target"] == "unknown", error
 
 
+class TestTestRunToEvent(unittest.TestCase):
+    failed_output = "Exit code 1\nhunter2 != hunter3\n===== 2 failed, 1 passed in 0.10s ====="
+
+    def test_run_that_passed(self):
+        record = {
+            **COMMAND_WORKED, "tool_input": {"command": "python -m unittest"},
+            "tool_response": {"stdout": "hunter2", "stderr": "Ran 5 tests in 0.001s\n\nOK"},
+        }
+
+        assert record_to_event(record) == {
+            "action": "test", "target": "unittest", "result": "ok", "failures": 0, "prompt_id": "abc1",
+        }
+
+    def test_run_that_failed(self):
+        record = {**COMMAND_FAILED, "tool_input": {"command": "pytest -k hunter2"}, "error": self.failed_output}
+
+        assert record_to_event(record) == {
+            "action": "test", "target": "pytest", "result": "failed", "failures": 2, "prompt_id": "abc1",
+        }
+
+    def test_summary_with_failures_wins_over_a_clean_exit(self):
+        record = {
+            **COMMAND_WORKED, "tool_input": {"command": "pytest"},
+            "tool_response": {"stdout": "1 failed in 0.10s", "stderr": ""},
+        }
+
+        assert record_to_event(record)["result"] == "failed"
+
+    def test_unclear_run_is_unknown(self):
+        no_summary = {**COMMAND_WORKED, "tool_input": {"command": "pytest -qq"}}
+        passed_but_failed = {**COMMAND_FAILED, "tool_input": {"command": "pytest"}, "error": "1 passed in 0.10s"}
+
+        for record in [no_summary, passed_but_failed]:
+            event = record_to_event(record)
+
+            assert (event["action"], event["target"]) == ("command", "unknown")
+
+
 class TestPrivacy(unittest.TestCase):
     def saved_log(self, records):
         with tempfile.TemporaryDirectory() as home:
@@ -221,6 +259,17 @@ class TestPrivacy(unittest.TestCase):
 
         assert len(log.splitlines()) == 3
         assert "hunter2" not in log
+
+    def test_passwords_in_test_runs_are_not_saved(self):
+        record = {
+            **COMMAND_FAILED, "tool_input": {"command": "pytest -k hunter2"},
+            "error": "Exit code 1\nhunter2 != hunter3\n1 failed in 0.10s",
+        }
+
+        log = self.saved_log([record])
+
+        assert "pytest" in log
+        assert "hunter" not in log
 
     def test_other_tools_are_not_saved(self):
         assert self.saved_log([{**WORKED, "tool_name": "Grep", "tool_input": {"pattern": "hunter2"}}]) == ""

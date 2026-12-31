@@ -1,0 +1,53 @@
+import re
+
+from cya.commands import drop_leading_cd, program_name
+
+PYTHON = r"python[\d.]*|py"
+TEST_TOOLS = ("unittest", "pytest")
+
+UNITTEST_RAN = r"^Ran [1-9]\d* tests? in "
+UNITTEST_SUMMARY = r"^(?:OK|FAILED)(?: \(.*\))?$"
+UNITTEST_FAILURES = r"(?:failures|errors|unexpected successes)=(\d+)"
+
+PYTEST_SUMMARY = r"^=*\s*\d+ [a-z]+(?:, \d+ [a-z ]+)* in [\d.]+s(?: \([\d:]+\))?\s*=*$"
+PYTEST_FAILURES = r"(\d+) (?:failed|errors?)\b"
+
+def find_test_tool(command):
+    program = program_name(command)
+    if program == "pytest":
+        return "pytest"
+
+    words = drop_leading_cd(command).split()
+    if re.fullmatch(PYTHON, program) and len(words) > 2 and words[1] == "-m" and words[2] in TEST_TOOLS:
+        return words[2]
+
+    return ""
+
+def find_one(pattern, output):
+    lines = []
+    for line in output.splitlines():
+        if re.search(pattern, line.strip()):
+            lines.append(line)
+
+    if len(lines) != 1:
+        return ""
+    return lines[0]
+
+def add_up(pattern, summary):
+    total = 0
+    for number in re.findall(pattern, summary):
+        total += int(number)
+    return total
+
+def count_failures(tool, output):
+    if tool == "unittest":
+        summary = find_one(UNITTEST_SUMMARY, output)
+        if not summary or not find_one(UNITTEST_RAN, output):
+            return None
+        return add_up(UNITTEST_FAILURES, summary)
+
+    summary = find_one(PYTEST_SUMMARY, output)
+    failures = add_up(PYTEST_FAILURES, summary)
+    if not failures and " passed" not in summary:
+        return None
+    return failures

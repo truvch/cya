@@ -6,6 +6,7 @@ import os
 from cya.commands import UNKNOWN, program_name
 from cya.core import check_failed_reads, save_event
 from cya.notify import notify
+from cya.runs import count_failures, find_test_tool
 
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
 COMMAND_TOOLS = ("Bash", "PowerShell")
@@ -57,11 +58,32 @@ def command_finished(record):
 
     return not re.search(NEVER_STARTED, record.get("error", ""))
 
+def command_output(record):
+    response = record.get("tool_response", {})
+    parts = [response.get("stdout"), response.get("stderr"), record.get("error")]
+    return "\n".join(part for part in parts if part)
+
+def test_run_event(record, tool):
+    event = new_event(record, "test", tool)
+    failures = count_failures(tool, command_output(record))
+    if failures is None or (failures == 0 and event["result"] == "failed"):
+        return new_event(record, "command", UNKNOWN)
+
+    event["failures"] = failures
+    if failures:
+        event["result"] = "failed"
+
+    return event
+
 def command_event(record):
     if not command_finished(record):
         return new_event(record, "command", UNKNOWN)
 
     command = record.get("tool_input", {}).get("command", "")
+    test_tool = find_test_tool(command)
+    if test_tool:
+        return test_run_event(record, test_tool)
+
     return new_event(record, "command", program_name(command))
 
 def record_to_event(record):
