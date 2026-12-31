@@ -1,6 +1,6 @@
 import re
 
-from cya.commands import drop_leading_cd, program_name
+from cya.commands import UNKNOWN, part_program_name, split_command
 
 PYTHON = r"python[\d.]*|py"
 PYTHON_OPTION = r"-[WX]\s*\S+|-[\d.]+|-[bBdEiIOPqsSuvx]+"
@@ -14,16 +14,26 @@ UNITTEST_FAILURES = r"(?:(?<!expected )failures|errors|unexpected successes)=(\d
 PYTEST_SUMMARY = r"^=*\s*\d+ [a-z]+(?:, \d+ [a-z ]+)* in [\d.]+s(?: \([\d:]+\))?\s*=*$"
 PYTEST_FAILURES = r"(\d+) (?:failed|errors?)\b"
 
-def find_test_tool(command):
-    program = program_name(command)
+def part_test_tool(part):
+    program = part_program_name(part)
     if program == "pytest":
         return "pytest"
 
-    module = re.match(TEST_MODULE, drop_leading_cd(command).strip())
+    module = re.match(TEST_MODULE, part)
     if re.fullmatch(PYTHON, program) and module:
         return module.group(1)
 
     return ""
+
+def find_test_tool(command):
+    found = ""
+    for part in split_command(command):
+        tool = part_test_tool(part)
+        if found and tool and tool != found:
+            return UNKNOWN
+        found = found or tool
+
+    return found
 
 def find_one(pattern, output):
     lines = []

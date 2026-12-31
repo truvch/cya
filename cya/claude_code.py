@@ -3,7 +3,7 @@ import re
 import sys
 import os 
 
-from cya.commands import UNKNOWN, program_name
+from cya.commands import UNKNOWN, program_name, split_command
 from cya.core import check_message, delete_old_logs, log_folder, save_event
 from cya.notify import notify
 from cya.runs import count_failures, find_test_tool
@@ -56,22 +56,27 @@ def command_finished(record):
     return not response.get("backgroundTaskId") and not response.get("interrupted")
 
 def command_started(record):
-    return not re.search(NEVER_STARTED, record.get("error", ""))
+    return not re.search(NEVER_STARTED, command_output(record))
 
 def command_output(record):
     response = record.get("tool_response", {})
     parts = [response.get("stdout"), response.get("stderr"), record.get("error")]
     return "\n".join(part for part in parts if part)
 
+def is_chain(record):
+    command = record.get("tool_input", {}).get("command", "")
+    return len(split_command(command)) > 1
+
 def test_run_event(record, tool):
     event = new_event(record, "test", tool)
     failures = count_failures(tool, command_output(record))
-    if failures is None or (failures == 0 and event["result"] == "failed"):
+    if failures is None:
+        return new_event(record, "command", UNKNOWN)
+    if failures == 0 and event["result"] == "failed" and not is_chain(record):
         return new_event(record, "command", UNKNOWN)
 
     event["failures"] = failures
-    if failures:
-        event["result"] = "failed"
+    event["result"] = "failed" if failures else "ok"
 
     return event
 
@@ -81,6 +86,8 @@ def command_event(record):
 
     command = record.get("tool_input", {}).get("command", "")
     test_tool = find_test_tool(command)
+    if test_tool == UNKNOWN:
+        return new_event(record, "command", UNKNOWN)
     if test_tool:
         return test_run_event(record, test_tool)
 

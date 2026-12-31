@@ -12,28 +12,20 @@ CANNOT_RUN_TESTS = (
     "write-host", "write-output",
 )
 
-LEADING_CD = r"""\s*cd\s+("[^"]*"|'[^']*'|[^\s;&|"']+)\s*(&&|;)"""
-SPECIAL_CHARACTERS = r"[|&;<>()$`\r\n]"
+NOT_IN_A_PROGRAM = r"[=<>$\"']"
 PLAIN_NAME = r"[A-Za-z][\w.+-]*"
 
 SEPARATORS = "|;\r\n"
 UNSAFE_OUTSIDE_QUOTES = "(){}#"
-UNSAFE_ANYWHERE = r"`|\$\(|<<|>\||@[\"']|\\[\"'|&;\r\n]|[\u2018-\u201f]"
+UNSAFE_ANYWHERE = r"`|\$\(|<<|>\||@[\"']|\\[\"'|&;\r\n]|,\s*[\r\n]|[\u2018-\u201f]"
 LOOPS_AND_CONDITIONS = ("case", "for", "foreach", "function", "if", "select", "switch", "until", "while")
 
 def may_run_tests(program):
     return program.lower() not in CANNOT_RUN_TESTS
 
-def drop_leading_cd(command):
-    return re.sub("^" + LEADING_CD, "", command)
-
-def program_name(command):
-    command = drop_leading_cd(command).strip()
-    if not command or re.search(SPECIAL_CHARACTERS, command):
-        return UNKNOWN
-
-    first_word = command.split()[0]
-    if first_word.startswith(('"', "'")):
+def part_program_name(part):
+    first_word = part.split()[0]
+    if re.search(NOT_IN_A_PROGRAM, first_word):
         return UNKNOWN
 
     name = re.sub(r"\.exe$", "", ntpath.basename(first_word), flags=re.IGNORECASE)
@@ -82,3 +74,14 @@ def split_command(command):
         parts.append(part.strip())
 
     return parts
+
+def program_name(command):
+    names = [part_program_name(part) for part in split_command(command)]
+    if not names:
+        return UNKNOWN
+
+    for name in names:
+        if may_run_tests(name):
+            return name
+
+    return names[0]

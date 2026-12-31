@@ -190,6 +190,15 @@ class TestCommandToEvent(unittest.TestCase):
 
             assert event["target"] == "unknown", error
 
+    def test_part_of_a_chain_that_never_started_is_unknown(self):
+        for response in [
+            {"stdout": "a.py", "stderr": "/usr/bin/bash: line 1: hunter2: command not found"},
+            {"stdout": "/usr/bin/bash: line 1: hunter2: command not found\na.py", "stderr": ""},
+        ]:
+            record = {**COMMAND_WORKED, "tool_input": {"command": "hunter2; ls"}, "tool_response": response}
+
+            assert record_to_event(record)["target"] == "unknown", response
+
 
 class TestTestRunToEvent(unittest.TestCase):
     failed_output = "Exit code 1\nhunter2 != hunter3\n===== 2 failed, 1 passed in 0.10s ====="
@@ -233,6 +242,33 @@ class TestTestRunToEvent(unittest.TestCase):
             }
 
             assert record_to_event(record)["target"] == "unknown", unfinished
+
+    def test_result_of_a_chain_comes_from_the_summary(self):
+        for record, output, result, failures in [
+            (COMMAND_WORKED, "1 passed in 0.10s", "ok", 0),
+            (COMMAND_WORKED, "2 failed, 1 passed in 0.10s", "failed", 2),
+            (COMMAND_FAILED, "1 passed in 0.10s", "ok", 0),
+            (COMMAND_FAILED, "2 failed, 1 passed in 0.10s", "failed", 2),
+        ]:
+            record = {
+                **record, "tool_input": {"command": "pytest | tail -5"},
+                "tool_response": {"stdout": output}, "error": "",
+            }
+
+            assert record_to_event(record) == {
+                "action": "test", "target": "pytest", "result": result, "failures": failures, "prompt_id": "abc1",
+            }, (record["hook_event_name"], output)
+
+    def test_chain_without_one_clear_test_run_is_unknown(self):
+        for command, output in [
+            ("pytest a; pytest b", "1 passed in 0.10s\n1 failed in 0.10s"),
+            ("pytest | grep hunter2", ""),
+            ("pytest; python -m unittest", "1 passed in 0.10s"),
+        ]:
+            record = {**COMMAND_WORKED, "tool_input": {"command": command}, "tool_response": {"stdout": output}}
+            event = record_to_event(record)
+
+            assert (event["action"], event["target"]) == ("command", "unknown"), command
 
     def test_unclear_run_is_unknown(self):
         no_summary = {**COMMAND_WORKED, "tool_input": {"command": "pytest -qq"}}
@@ -286,6 +322,18 @@ class TestPrivacy(unittest.TestCase):
 
         assert "pytest" in log
         assert "hunter" not in log
+
+    def test_passwords_in_any_part_of_a_chain_are_not_saved(self):
+        commands = [
+            "echo hunter2 | tail", "ls; curl -u me:hunter2 x", "PASSWORD=abc/hunter2 npm test; ls",
+            "npm test > hunter2 | tail", "ls 'a; hunter2'", "ls\ncat <<EOF\nhunter2\nEOF", "pytest -k hunter2 | tail",
+            "ls # a; hunter2", "echo a,\nhunter2",
+        ]
+
+        log = self.saved_log([{**COMMAND_WORKED, "tool_input": {"command": command}} for command in commands])
+
+        assert len(log.splitlines()) == len(commands)
+        assert "hunter2" not in log
 
     def test_other_tools_are_not_saved(self):
         assert self.saved_log([{**WORKED, "tool_name": "Grep", "tool_input": {"pattern": "hunter2"}}]) == ""

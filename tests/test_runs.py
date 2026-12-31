@@ -26,8 +26,21 @@ class TestFindTestTool(unittest.TestCase):
     def test_other_commands_are_not_test_tools(self):
         self.check("", [
             "", "npm test", "python app.py", "python -m http.server", "pip install pytest", "cat pytest",
-            "python -m pytest | tail", "python app.py -m pytest", "python -c -m pytest", "pytest && echo done",
+            "python app.py -m pytest", "python -c -m pytest", "echo 'a; pytest'", "echo pytest | tail",
         ])
+
+    def test_finds_the_test_tool_inside_a_chain(self):
+        self.check("pytest", [
+            "pytest | tail -5", "python -m pytest | tail", "pytest && echo done", "pytest 2>&1 | tail", "ls; pytest",
+            "cd a && cd b && pytest", "cd $DIR && pytest", "npm test; pytest", "pytest a; pytest b", "ls\npytest",
+        ])
+        self.check("unittest", ["python -m unittest 2>&1 | tail -3"])
+
+    def test_two_different_test_tools_are_unknown(self):
+        self.check("unknown", ["pytest; python -m unittest", "python -m unittest | tail && python -m pytest | tail"])
+
+    def test_test_tool_in_a_command_that_cannot_be_split_safely_is_not_found(self):
+        self.check("", ["pytest &", "echo $(pytest)", "for f in a; do pytest; done", "cat <<EOF\npytest\nEOF"])
 
 
 class TestCountFailures(unittest.TestCase):

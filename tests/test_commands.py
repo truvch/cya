@@ -24,17 +24,31 @@ class TestProgramName(unittest.TestCase):
     def test_cd_alone_is_kept(self):
         self.check("cd", ["cd app"])
 
-    def test_chains_pipes_and_redirects_are_unknown(self):
-        self.check("unknown", [
+    def test_first_part_that_may_have_run_tests_is_kept(self):
+        self.check("npm", [
             "npm test && curl x", "npm test || true", "npm test; ls", "npm test | tail", "npm test > hunter2",
-            "npm test 2>&1", "npm test &", "npm test\nls", "echo $(hunter2)", "echo `hunter2`", "echo $HUNTER2",
-            "cd a && cd b && npm test",
+            "npm test 2>&1", "npm test\nls", "cd a && cd b && npm test", "ls | npm test", "npm test; make test",
+        ])
+
+    def test_first_part_is_kept_when_none_could_run_tests(self):
+        self.check("echo", ["echo hunter2 | tail", "echo $HUNTER2", "echo 'a; hunter2'; ls"])
+        self.check("cd", ["cd app && ls", "cd app && "])
+
+    def test_command_that_cannot_be_split_safely_is_unknown(self):
+        self.check("unknown", [
+            "npm test &", "echo $(hunter2)", "echo `hunter2`", "for f in a; do ls; done", "echo 'hunter2; ls",
+            "cat <<EOF\nhunter2\nEOF",
+        ])
+
+    def test_path_in_a_setting_or_redirect_is_not_a_program(self):
+        self.check("unknown", [
+            "PASSWORD=abc/hunter2 npm test", 'PASSWORD="abc/hunter2 x" npm test', "$env:PASSWORD='abc/hunter2'; ls",
+            "2>/tmp/hunter2 npm test", "npm>/tmp/hunter2", "$HOME/hunter2",
         ])
 
     def test_first_word_that_is_not_a_plain_program_is_unknown(self):
         self.check("unknown", [
             "", "   ", "PASSWORD=hunter2 npm test", '"C:/my hunter2/app.exe" x', "'hunter2'", "hunter2!@", "123456",
-            "cd app && ",
         ])
 
 
@@ -94,4 +108,4 @@ class TestSplitCommand(unittest.TestCase):
         self.check_unsafe(['echo "a\\"; hunter2 \\" "', "echo a\\; hunter2", "curl -H \\\nhunter2"])
 
     def test_other_ways_to_hide_text_are_unsafe(self):
-        self.check_unsafe(["npm test >| hunter2", "echo \u201ca; hunter2\u201d"])
+        self.check_unsafe(["npm test >| hunter2", "echo a,\nhunter2", "echo \u201ca; hunter2\u201d"])
