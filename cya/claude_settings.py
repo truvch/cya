@@ -1,5 +1,6 @@
 import json
 import os
+import shlex
 import shutil
 import sys
 
@@ -17,9 +18,7 @@ def in_desktop_app():
 
 def hook_command():
     python = sys.executable.replace("\\", "/")
-    if " " in python:
-        python = f'"{python}"'
-    return f"{python} -P {HOOK_MODULE}"
+    return f"{shlex.quote(python)} -P {HOOK_MODULE}"
 
 def is_understood(settings):
     if not isinstance(settings, dict) or not isinstance(settings.get("hooks", {}), dict):

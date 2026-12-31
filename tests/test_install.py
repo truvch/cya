@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import shlex
 import sys
 import tempfile
 import unittest
@@ -61,13 +62,15 @@ class TestInstall(InstallTestCase):
         assert command.endswith(" -P -m cya.claude_code")
         assert sys.executable.replace("\\", "/") in command
 
-    def test_python_path_with_a_space_is_quoted(self):
-        with patch("cya.claude_settings.sys.executable", "C:\\my tools\\python.exe"):
-            self.run_command("install")
+    def test_unusual_python_path_reaches_the_shell_unchanged(self):
+        for path in ["C:/my tools/python.exe", "C:/Users/O'Brien/python.exe", "/home/a&b/$x/python"]:
+            with patch("cya.claude_settings.sys.executable", path):
+                self.run_command("install")
 
-        command = json.loads(self.read())["hooks"]["Stop"][0]["hooks"][0]["command"]
+            command = json.loads(self.read())["hooks"]["Stop"][0]["hooks"][0]["command"]
 
-        assert command == '"C:/my tools/python.exe" -P -m cya.claude_code'
+            assert shlex.split(command)[0] == path
+            assert shlex.quote(path) in command
 
     def test_other_settings_are_kept(self):
         self.write(json.dumps({"model": "caf\u00e9", "hooks": {"Stop": [OTHER_HOOK], "PreToolUse": [OTHER_HOOK]}}))
