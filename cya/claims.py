@@ -72,15 +72,18 @@ READ_IT = (
     r"(?:read through|read|reviewed|went through)"
 )
 WHOLE_FILE = r"(?:(?:the file|all of|the whole|the entire|the full|the contents of)\s+)?"
-ANOTHER_WAY = r"\s+(?:from|via|using|through|with)\b"
+AFTER_FILE = (
+    r"(?=\s*$|\s*[.!:,]|\s*\(|\s+(?:and|to|before|in full|successfully|carefully|completely|fully|"
+    r"first|again|too|now|already|as|for)\b)"
+)
 READ_CLAIM = (
     rf"^{BULLET}(?:(?:done|yes|ok|okay|sure|first)[,:]?\s+)?"
-    rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}\b(?!'|{ANOTHER_WAY})"
+    rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}{AFTER_FILE}"
 )
 
 TROUBLE = (
     r"n't\b|\b(?:not|cannot|unable|fail|fails|failed|failure|missing|error|errors|no such|"
-    r"unreadable|damaged|corrupt|corrupted|empty|blocked|denied)\b"
+    r"unreadable|damaged|corrupt|corrupted|empty|blocked|denied|skipped|exceeded|too large|too big)\b"
 )
 ABOUT_THE_FILE = rf"\b(?:{FILE}|file|files|document|pdf|read|reading|open|opened|opening|it|tool)\b"
 

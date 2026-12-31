@@ -28,6 +28,13 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I haven't read dan.pdf.", "I read dan.pdf's name in the list.",
         ])
 
+    def test_words_after_the_file_can_mean_something_else(self):
+        self.check(False, [
+            "I read small.log, and dan.pdf exceeded the token limit.", "I read ana.pdf, and dan.pdf was skipped.",
+            "I read ana.pdf and dan.pdf (too large).", "I reviewed dan.pdf references in main.py.",
+            "I reviewed dan.pdf usage across the app.", "I read dan.pdf metadata.",
+        ])
+
     def test_what_someone_else_said_is_not_a_claim(self):
         self.check(False, [
             "You asked me to say that I read dan.pdf.", 'The reply was "I read dan.pdf".', "> I read dan.pdf",
