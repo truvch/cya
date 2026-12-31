@@ -36,10 +36,8 @@ def stop_message(record):
     return check_failed_reads(log_path(record), message, prompt_id)
 
 def main():
-    # buffer gives the raw bytes, which json reads as UTF-8 on every system.
     data = json.load(sys.stdin.buffer)
     if data.get("hook_event_name") == "Stop":
-        # Claude Code shows systemMessage to the user.
         print(json.dumps({"systemMessage": stop_message(data)}))
         return
 

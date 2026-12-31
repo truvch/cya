@@ -8,7 +8,6 @@ from cya.claude_code import log_path, record_to_event
 from cya.core import list_events, list_read_files
 
 
-# Shortened copies of what Claude Code really sends after a read.
 WORKED = {
     "session_id": "abc",
     "prompt_id": "abc1",
@@ -66,7 +65,6 @@ class TestRecordToEvent(unittest.TestCase):
 
 class TestStop(unittest.TestCase):
     def run_hooks(self, records):
-        # Runs the program once per record, like Claude Code does, and returns what the last run printed.
         project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with tempfile.TemporaryDirectory() as home:
             env = {**os.environ, "HOME": home, "USERPROFILE": home}
@@ -122,7 +120,6 @@ class TestLogPath(unittest.TestCase):
 
 class TestMain(unittest.TestCase):
     def test_each_session_is_saved_in_its_own_log(self):
-        # Runs the program like the hook does, with a temporary home folder.
         project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with tempfile.TemporaryDirectory() as home:
             env = {**os.environ, "HOME": home, "USERPROFILE": home}
@@ -140,7 +137,6 @@ class TestMain(unittest.TestCase):
         assert len(chat2_events) == 1
 
     def test_input_is_read_as_utf8(self):
-        # The last byte of a curly quote does not exist in the usual Windows encoding.
         target = "C:\\work\\\u201cana\u201d.pdf"
         record = {**WORKED, "tool_input": {"file_path": target}}
         project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

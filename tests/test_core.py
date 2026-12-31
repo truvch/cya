@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from cya.core import undisclosed_files, list_read_files, list_events, report, check_task, save_event, events_for_prompt, read_earlier, list_failed_reads, check_failed_reads
 
-# Built from this file's own location, so the tests run from any folder.
 SAMPLE_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "folder_task.jsonl")
 
 class TestUndisclosedFiles(unittest.TestCase):
@@ -221,7 +220,6 @@ class TestListEvents(unittest.TestCase):
 
 class TestDamagedLog(unittest.TestCase):
     def write_log(self, text):
-        # Makes a temporary log file that is deleted after the test.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         path = os.path.join(folder.name, "log.jsonl")
@@ -422,7 +420,6 @@ class TestCheckTask(unittest.TestCase):
     expected_files = ["ana.pdf", "ben.pdf", "carla.pdf", "dan.pdf", "ella.pdf"]
 
     def write_log(self, text):
-        # Makes a temporary log file that is deleted after the test.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         path = os.path.join(folder.name, "log.jsonl")
@@ -467,7 +464,6 @@ class TestCheckTask(unittest.TestCase):
 
 class TestCheckOnePrompt(unittest.TestCase):
     def check(self, reads, message):
-        # Saves (file, result, prompt) reads to a temporary log, then checks prompt "abc2".
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "log.jsonl")
             for target, result, prompt_id in reads:
@@ -509,7 +505,6 @@ class TestCheckFailedReads(unittest.TestCase):
     dan_failed = "Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it."
 
     def check(self, reads, message, extra_text=""):
-        # Saves (file, result, prompt) reads and any extra text to a temporary log, then checks prompt "abc2".
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "log.jsonl")
             for target, result, prompt_id in reads:
@@ -570,7 +565,6 @@ class TestCheckFailedReads(unittest.TestCase):
 
 class TestSaveEvent(unittest.TestCase):
     def setUp(self):
-        # Each test gets its own temporary folder, deleted afterwards.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = os.path.join(folder.name, "log.jsonl")

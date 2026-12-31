@@ -3,7 +3,6 @@ import ntpath
 import re
 
 def is_same_file(path, other_path):
-    # The longer path must end with the whole shorter one: docs/ana.pdf is C:/work/docs/ana.pdf.
     norm_path = ntpath.normpath(path).lower()
     norm_other = ntpath.normpath(other_path).lower()
     return (
@@ -20,11 +19,9 @@ def was_read(file, read_files):
     return False
 
 def file_name(path):
-    # normpath drops a slash at the end, which would leave an empty name.
     return ntpath.basename(ntpath.normpath(path))
 
 def is_named(file, message):
-    # The name must stand alone, so joana.pdf, old-ana.pdf and ana.pdf.bak do not name ana.pdf.
     name = re.escape(file_name(file).lower())
     not_joined_before = r"(?<![a-z0-9])(?<![a-z0-9][-_.])"
     not_joined_after = r"(?![-_.]?[a-z0-9])"
@@ -131,7 +128,6 @@ def check_task(path_to_json, list_of_files, message, prompt_id=""):
     bad_lines = full_events[1]
     files_read_earlier = []
 
-    # Without a prompt id, the whole log is checked.
     if prompt_id:
         files_read_earlier = read_earlier(list_of_files, events, prompt_id)
         events = events_for_prompt(events, prompt_id)
@@ -183,7 +179,6 @@ def list_failed_reads(events):
     return failed_reads
 
 def list_unresolved_reads(events):
-    # Only a read that worked after the failure clears it.
     unresolved = []
     for i, event in enumerate(events, start=1):
         failed_files = list_failed_reads([event])

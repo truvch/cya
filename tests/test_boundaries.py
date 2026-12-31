@@ -2,13 +2,11 @@ import ast
 import os
 import unittest
 
-# Built from this file's own location, so the tests run from any folder.
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORE = os.path.join(PROJECT, "cya", "core.py")
 
 
 def imported_names(path):
-    # ast reads the code as data, so the file is checked without running it.
     with open(path, encoding="utf-8") as file:
         tree = ast.parse(file.read())
 
