@@ -54,12 +54,12 @@ class TestInstall(InstallTestCase):
         assert hooks["PostToolUse"][0]["matcher"] == "Read|Edit|Write|NotebookEdit|Bash|PowerShell"
         assert "matcher" not in hooks["Stop"][0]
 
-    def test_hook_runs_this_python_and_ignores_files_in_the_project(self):
+    def test_hook_runs_this_python_and_ignores_the_project(self):
         self.run_command("install")
 
         command = json.loads(self.read())["hooks"]["Stop"][0]["hooks"][0]["command"]
 
-        assert command.endswith(" -P -m cya.claude_code")
+        assert command.endswith(" -E -P -m cya.claude_code")
         assert sys.executable.replace("\\", "/") in command
 
     def test_unusual_python_path_reaches_the_shell_unchanged(self):
