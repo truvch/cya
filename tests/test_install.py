@@ -151,10 +151,21 @@ class TestInstall(InstallTestCase):
             assert "nothing was changed" in output, text
             assert self.read() == text
 
+    def test_sender_that_is_already_registered_is_kept_inside_the_desktop_app(self):
+        with (
+            patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}),
+            patch("cya.__main__.sys.platform", "win32"),
+            patch("cya.__main__.is_registered", return_value=True),
+        ):
+            _, output = self.run_command("install")
+
+        assert "notifications will come from C.Y.A." in output
+
     def test_sender_is_not_registered_inside_the_desktop_app(self):
         with (
             patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}),
             patch("cya.__main__.sys.platform", "win32"),
+            patch("cya.__main__.is_registered", return_value=False),
             patch("cya.__main__.register") as register,
         ):
             exit_code, output = self.run_command("install")

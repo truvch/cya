@@ -15,11 +15,12 @@ def clear():
 def install_sender():
     if sys.platform != "win32":
         return
-    if in_desktop_app():
+    if in_desktop_app() and not is_registered():
         print("notifications will come from PowerShell. run `cya install` from a normal terminal to change that.")
         return
 
-    register()
+    if not in_desktop_app():
+        register()
     print("notifications will come from C.Y.A.")
 
 def install():
