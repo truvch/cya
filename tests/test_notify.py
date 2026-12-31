@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
-from cya.notify import notification_text, notify
+from cya.notify import POWERSHELL_ID, notification_text, notify
+from cya.windows_sender import SENDER_ID
 
 DAN = "Worth checking: the Read tool failed on dan.pdf, and the message doesn't name it."
 BEN = "Worth checking: the Read tool failed on ben.pdf, and the message doesn't name it."
@@ -28,6 +29,25 @@ class TestNotificationText(unittest.TestCase):
 
 
 class TestNotify(unittest.TestCase):
+    def setUp(self):
+        registered = patch("cya.notify.is_registered", return_value=True)
+        self.is_registered = registered.start()
+        self.addCleanup(registered.stop)
+
+    def test_toast_comes_from_cya_once_registered(self):
+        with patch("cya.notify.sys.platform", "win32"), patch("cya.notify.subprocess.Popen") as popen:
+            notify(DAN)
+
+        assert popen.call_args.kwargs["env"]["CYA_SENDER"] == SENDER_ID
+
+    def test_toast_comes_from_powershell_until_registered(self):
+        self.is_registered.return_value = False
+
+        with patch("cya.notify.sys.platform", "win32"), patch("cya.notify.subprocess.Popen") as popen:
+            notify(DAN)
+
+        assert popen.call_args.kwargs["env"]["CYA_SENDER"] == POWERSHELL_ID
+
     def test_finding_is_sent_to_powershell_on_windows(self):
         with patch("cya.notify.sys.platform", "win32"), patch("cya.notify.subprocess.Popen") as popen:
             notify(DAN)
