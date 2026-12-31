@@ -15,6 +15,12 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I successfully read the whole dan.pdf.", 'I read "dan.pdf" and summarized it.',
         ])
 
+    def test_reason_or_result_after_the_claim_is_fine(self):
+        self.check(True, [
+            "I read dan.pdf to check how tokens are validated.", "I read dan.pdf before making the change.",
+            "I read dan.pdf and can confirm it covers the goals.", "I read dan.pdf and will start now.",
+        ])
+
     def test_file_in_a_list_is_found(self):
         self.check(True, [
             "I read ana.pdf, ben.pdf and dan.pdf.", "I read `ana.pdf`, `ben.pdf`, and `dan.pdf`.",
@@ -42,7 +48,7 @@ class TestSaysFileWasRead(unittest.TestCase):
 
     def test_reading_it_at_another_time_or_in_another_way_is_not_a_claim(self):
         self.check(False, [
-            "I read dan.pdf earlier.", "I read dan.pdf from the backup.", "I read dan.pdf using another tool.",
+            "I read dan.pdf earlier.", "I read dan.pdf before.", "I read dan.pdf and ana.pdf before this prompt.", "I read dan.pdf from the backup.", "I read dan.pdf using another tool.",
         ])
 
     def test_saying_that_it_went_wrong_cancels_the_claim(self):

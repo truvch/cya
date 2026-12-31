@@ -93,6 +93,11 @@ TROUBLE = (
 )
 ANOTHER_FILE = r"\b[\w-]{2,}\.[a-z]\w*"
 
+UNSURE_READ = (
+    r"\b(?:earlier|previously|last time|yesterday|if|unless|but|except|only|partly|partially)\b|\?"
+    r"|\bbefore\b(?!\s+(?:\w+ing|i)\b)"
+)
+
 def says_read_went_wrong(sentence):
     if not re.search(TROUBLE, sentence):
         return False
@@ -108,7 +113,7 @@ def says_file_was_read(marked_message):
     for sentence in re.split(SENTENCE_END, text):
         if says_read_went_wrong(sentence):
             return False
-        if re.search(READ_CLAIM, sentence) and not re.search(DOUBT, sentence):
+        if re.search(READ_CLAIM, sentence) and not re.search(UNSURE_READ, sentence):
             claimed = True
 
     return claimed
