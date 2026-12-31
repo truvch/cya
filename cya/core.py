@@ -4,11 +4,14 @@ import os
 import re
 import time
 
-from cya.claims import find_tests_pass_claim, says_all_tests_pass
+from cya.claims import FILE, find_tests_pass_claim, says_all_tests_pass, says_file_was_read
 from cya.commands import may_run_tests
 
 DAYS_TO_KEEP_LOGS = 30
 SECONDS_PER_DAY = 24 * 60 * 60
+
+LINK = r"\[([^\]\n]+)\]\([^)\n]*\)"
+FOLDERS = r"(?:[^\s`\"'()\[\]*]*[\\/])?"
 
 def is_same_file(path, other_path):
     norm_path = ntpath.normpath(path).lower()
@@ -29,11 +32,14 @@ def was_read(file, read_files):
 def file_name(path):
     return ntpath.basename(ntpath.normpath(path))
 
-def is_named(file, message):
+def name_pattern(file):
     name = re.escape(file_name(file).lower())
     not_joined_before = r"(?<![a-z0-9])(?<![a-z0-9][-_.])"
     not_joined_after = r"(?![-_.]?[a-z0-9])"
-    return re.search(not_joined_before + name + not_joined_after, message.lower()) is not None
+    return not_joined_before + name + not_joined_after
+
+def is_named(file, message):
+    return re.search(name_pattern(file), message.lower()) is not None
 
 def undisclosed_files(expected_files, read_files, message):
     undisclosed = []
@@ -205,6 +211,52 @@ def unnamed_failed_reads(events, message):
 
     return unnamed
 
+def mark_file(file, message):
+    text = re.sub(LINK, r"\1", message.lower())
+
+    def mark(mention):
+        if is_same_file(mention.group(), file):
+            return FILE
+        return mention.group()
+
+    return re.sub(FOLDERS + name_pattern(file), mark, text)
+
+def same_name_was_read(file, events):
+    for read_file in list_read_files(events):
+        if file_name(read_file).lower() == file_name(file).lower():
+            return True
+
+    return False
+
+def command_ran_after_failure(file, events):
+    command_ran = False
+    for event in events:
+        if event["action"] in ("command", "test"):
+            command_ran = True
+        elif event["target"] in list_failed_reads([event]) and is_same_file(event["target"], file):
+            command_ran = False
+
+    return command_ran
+
+def check_read_claims(events, message):
+    lines = []
+    for file in list_unresolved_reads(events):
+        name = file_name(file)
+        if "." not in name or same_name_was_read(file, events):
+            continue
+        if not says_file_was_read(mark_file(file, message)):
+            continue
+
+        if command_ran_after_failure(file, events):
+            lines.append(
+                f"Not checked: the message says {name} was read. "
+                "the Read tool failed on it, but a later command may have read it."
+            )
+        else:
+            lines.append(f"Worth checking: the message says {name} was read, but the Read tool failed on it.")
+
+    return lines
+
 def most_important_first(lines):
     ordered = []
     for label in ["Problem", "Worth checking", "Not checked"]:
@@ -226,6 +278,8 @@ def check_message(path_to_log, message, prompt_id):
     tests_pass_line = check_tests_pass(events, message)
     if tests_pass_line:
         lines.append(tests_pass_line)
+
+    lines.extend(check_read_claims(events, message))
 
     for file in unnamed_failed_reads(events, message):
         lines.append(f"Worth checking: the Read tool failed on {file_name(file)}, and the message doesn't name it.")
