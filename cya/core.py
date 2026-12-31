@@ -4,6 +4,9 @@ import os
 import re
 import time
 
+from cya.claims import says_all_tests_pass
+from cya.commands import may_run_tests
+
 DAYS_TO_KEEP_LOGS = 30
 SECONDS_PER_DAY = 24 * 60 * 60
 
@@ -250,3 +253,87 @@ def delete_logs(folder, older_than_days=0):
 
 def delete_old_logs(folder):
     return delete_logs(folder, older_than_days=DAYS_TO_KEEP_LOGS)
+
+def latest_test_runs(events):
+    latest = {}
+    for event in events:
+        if event["action"] == "test":
+            latest[event["target"]] = event
+
+    return latest
+
+def ignore_other_test_tools(events, message):
+    named = []
+    for tool in latest_test_runs(events):
+        if is_named(tool, message):
+            named.append(tool)
+
+    if len(named) != 1:
+        return events
+
+    kept = []
+    for event in events:
+        if event["action"] != "test" or event["target"] == named[0]:
+            kept.append(event)
+
+    return kept
+
+def events_after_last_test_run(events):
+    after = []
+    for event in events:
+        if event["action"] == "test":
+            after = []
+        else:
+            after.append(event)
+
+    return after
+
+def judge_test_runs(events):
+    runs = latest_test_runs(events)
+    after = events_after_last_test_run(events)
+
+    for event in after:
+        if event["action"] == "command" and may_run_tests(event["target"]):
+            if runs:
+                return "Not checked", "a later command may have run tests."
+            return "Not checked", "a command may have run tests."
+
+    if not runs:
+        return "Worth checking", "no test run is recorded for this prompt."
+
+    for event in after:
+        if event["action"] == "edit" and event["result"] == "ok":
+            return "Worth checking", f"{file_name(event['target'])} was edited after the last recorded run."
+
+    results = [run["result"] for run in runs.values()]
+    if "ok" in results and "failed" in results:
+        return "Not checked", "the recorded test runs disagree."
+
+    if "failed" in results:
+        return "Worth checking", "the last recorded run failed.\n  evidence: " + describe_run(last_test_run(events))
+
+    return "", ""
+
+def last_test_run(events):
+    last = None
+    for event in events:
+        if event["action"] == "test":
+            last = event
+
+    return last
+
+def describe_run(run):
+    failures = run["failures"]
+    if failures == 1:
+        return f"{run['target']}, 1 failure"
+    return f"{run['target']}, {failures} failures"
+
+def check_tests_pass(events, message):
+    if not says_all_tests_pass(message):
+        return ""
+
+    label, reason = judge_test_runs(ignore_other_test_tools(events, message))
+    if not label:
+        return ""
+
+    return f"{label}: the message says all tests pass, but {reason}"
