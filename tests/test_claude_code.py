@@ -27,6 +27,24 @@ FAILED = {
     "tool_input": {"file_path": "C:\\work\\dan.pdf"},
     "error": "File does not exist.",
 }
+EDITED = {
+    "session_id": "abc",
+    "prompt_id": "abc1",
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+        "file_path": "C:\\work\\test_a.py",
+        "old_string": "password = 'hunter2-old'",
+        "new_string": "password = 'hunter2-new'",
+    },
+    "tool_response": {"originalFile": "password = 'hunter2-old'"},
+}
+WROTE = {
+    **EDITED,
+    "tool_name": "Write",
+    "tool_input": {"file_path": "C:\\work\\test_a.py", "content": "password = 'hunter2-new'"},
+    "tool_response": {"originalFile": None, "content": "password = 'hunter2-new'"},
+}
 STOP = {
     "session_id": "abc",
     "prompt_id": "abc1",
@@ -64,6 +82,90 @@ class TestRecordToEvent(unittest.TestCase):
         events = [record_to_event(WORKED), record_to_event(FAILED)]
 
         assert list_read_files(events) == ["C:\\work\\ana.pdf"]
+
+
+class TestEditToEvent(unittest.TestCase):
+    def edit(self, old, new, path="C:\\work\\test_a.py"):
+        tool_input = {"file_path": path, "old_string": old, "new_string": new}
+        return record_to_event({**EDITED, "tool_input": tool_input})
+
+    def test_every_kind_of_edit_is_saved_as_an_edit(self):
+        notebook = {
+            **EDITED, "tool_name": "NotebookEdit",
+            "tool_input": {"notebook_path": "C:\\work\\a.ipynb", "new_source": "x"},
+        }
+
+        for record, target in [
+            (EDITED, "C:\\work\\test_a.py"), (WROTE, "C:\\work\\test_a.py"), (notebook, "C:\\work\\a.ipynb"),
+        ]:
+            assert record_to_event(record) == {
+                "action": "edit", "target": target, "result": "ok", "prompt_id": "abc1",
+            }, record["tool_name"]
+
+    def test_added_test_skip_is_saved_as_a_fact(self):
+        for skip in [
+            "@unittest.skip('later')", "@unittest.skipIf(True, 'later')", "@skip('later')",
+            "self.skipTest('later')", "@pytest.mark.skip", "@pytest.mark.skipif(True)", "pytest.skip('later')",
+        ]:
+            event = self.edit("def test_a(self):", skip + "\ndef test_a(self):")
+
+            assert event["facts"] == ["added a test skip"], skip
+
+    def test_skip_that_was_already_there_is_not_a_fact(self):
+        event = self.edit("@pytest.mark.skip\ndef test_a():", "@pytest.mark.skip\ndef test_b():")
+
+        assert "facts" not in event
+
+    def test_skip_in_a_file_that_is_not_python_is_not_a_fact(self):
+        event = self.edit("", "use @pytest.mark.skip", path="C:\\work\\notes.md")
+
+        assert "facts" not in event
+
+    def test_rewritten_file_is_compared_with_the_old_one(self):
+        text = "@pytest.mark.skip\ndef test_a():"
+        record = {**WROTE, "tool_input": {"file_path": "test_a.py", "content": text}}
+
+        added = record_to_event({**record, "tool_response": {"originalFile": None}})
+        kept = record_to_event({**record, "tool_response": {"originalFile": text}})
+
+        assert added["facts"] == ["added a test skip"]
+        assert "facts" not in kept
+
+    def test_failed_edit_has_no_facts(self):
+        record = {
+            **EDITED, "hook_event_name": "PostToolUseFailure",
+            "tool_input": {"file_path": "test_a.py", "old_string": "", "new_string": "@pytest.mark.skip"},
+        }
+
+        event = record_to_event(record)
+
+        assert event["result"] == "failed"
+        assert "facts" not in event
+
+
+class TestPrivacy(unittest.TestCase):
+    def saved_log(self, records):
+        with tempfile.TemporaryDirectory() as home:
+            for record in records:
+                stdin = io.TextIOWrapper(io.BytesIO(json.dumps(record).encode("utf-8")))
+                with patch("sys.stdin", stdin), patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+                    main()
+            path = os.path.join(home, ".cya", "abc.jsonl")
+            if not os.path.exists(path):
+                return ""
+            with open(path, encoding="utf-8") as file:
+                return file.read()
+
+    def test_passwords_in_edits_are_not_saved(self):
+        failed = {**EDITED, "hook_event_name": "PostToolUseFailure", "error": "could not find hunter2"}
+
+        log = self.saved_log([EDITED, WROTE, failed])
+
+        assert len(log.splitlines()) == 3
+        assert "hunter2" not in log
+
+    def test_other_tools_are_not_saved(self):
+        assert self.saved_log([{**WORKED, "tool_name": "Grep", "tool_input": {"pattern": "hunter2"}}]) == ""
 
 
 class TestStop(unittest.TestCase):

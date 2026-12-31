@@ -1,17 +1,19 @@
 import json
+import re
 import sys
 import os 
 
 from cya.core import check_failed_reads, save_event
 from cya.notify import notify
 
-def record_to_event(record):
+EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
 
-    tool_input = record.get("tool_input", {})
+TEST_SKIP = r"@(unittest\.)?skip(If|Unless)?\b|\.skipTest\(|pytest\.(mark\.)?skip(if)?\b"
 
+def new_event(record, action, target):
     event = {}
-    event["action"] = record.get("tool_name").lower()
-    event["target"] = tool_input.get("file_path")
+    event["action"] = action
+    event["target"] = target
     event["prompt_id"] = record.get("prompt_id")
     if record.get("hook_event_name") == "PostToolUse": 
         event["result"] = "ok"
@@ -19,6 +21,40 @@ def record_to_event(record):
         event["result"] = "failed"
 
     return event
+
+def count_test_skips(text):
+    return len(re.findall(TEST_SKIP, text or ""))
+
+def added_test_skip(record):
+    tool_input = record.get("tool_input", {})
+    if record.get("tool_name") == "Write":
+        old = record.get("tool_response", {}).get("originalFile")
+        new = tool_input.get("content")
+    else:
+        old = tool_input.get("old_string")
+        new = tool_input.get("new_string")
+
+    return count_test_skips(new) > count_test_skips(old)
+
+def edit_event(record):
+    tool_input = record.get("tool_input", {})
+    target = tool_input.get("file_path") or tool_input.get("notebook_path")
+
+    event = new_event(record, "edit", target)
+    if event["result"] == "ok" and str(target).endswith(".py") and added_test_skip(record):
+        event["facts"] = ["added a test skip"]
+
+    return event
+
+def record_to_event(record):
+    tool_name = record.get("tool_name")
+
+    if tool_name == "Read":
+        return new_event(record, "read", record.get("tool_input", {}).get("file_path"))
+    if tool_name in EDIT_TOOLS:
+        return edit_event(record)
+
+    return None
 
 def log_path(record):
     session_id = record["session_id"]
@@ -45,6 +81,9 @@ def main():
         return
 
     event = record_to_event(data)
+    if event is None:
+        return
+
     path = log_path(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     save_event(event, path)
