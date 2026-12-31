@@ -3,6 +3,7 @@ import sys
 import os 
 
 from cya.core import check_failed_reads, save_event
+from cya.notify import notify
 
 def record_to_event(record):
 
@@ -38,7 +39,9 @@ def stop_message(record):
 def main():
     data = json.load(sys.stdin.buffer)
     if data.get("hook_event_name") == "Stop":
-        print(json.dumps({"systemMessage": stop_message(data)}))
+        report = stop_message(data)
+        print(json.dumps({"systemMessage": report}))
+        notify(report)
         return
 
     event = record_to_event(data)

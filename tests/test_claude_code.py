@@ -1,10 +1,13 @@
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from cya.claude_code import log_path, record_to_event
+from unittest.mock import patch
+from cya.claude_code import log_path, main, record_to_event
 from cya.core import list_events, list_read_files
 
 
@@ -67,7 +70,7 @@ class TestStop(unittest.TestCase):
     def run_hooks(self, records):
         project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with tempfile.TemporaryDirectory() as home:
-            env = {**os.environ, "HOME": home, "USERPROFILE": home}
+            env = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": ""}
             for record in records:
                 result = subprocess.run(
                     [sys.executable, "-m", "cya.claude_code"],
@@ -97,6 +100,17 @@ class TestStop(unittest.TestCase):
         output = self.run_hooks([FAILED, stop])
 
         assert json.loads(output) == {"systemMessage": "Not checked: Claude Code sent no final message."}
+
+    def test_report_is_passed_to_the_notification(self):
+        stop = {**STOP}
+        del stop["prompt_id"]
+        stdin = io.TextIOWrapper(io.BytesIO(json.dumps(stop).encode("utf-8")))
+
+        with patch("sys.stdin", stdin), patch("cya.claude_code.notify") as notify:
+            with contextlib.redirect_stdout(io.StringIO()):
+                main()
+
+        notify.assert_called_once_with("Not checked: Claude Code sent no prompt id.")
 
     def test_recording_a_read_prints_nothing(self):
         assert self.run_hooks([FAILED]) == ""
