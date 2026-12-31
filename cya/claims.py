@@ -81,11 +81,22 @@ READ_CLAIM = (
     rf"{READ_IT}\s+{WHOLE_FILE}{OTHER_FILES}{FILE}{AFTER_FILE}"
 )
 
+OPEN_IT = r"(?:read|reading|open|opening|access|load|find|view)"
 TROUBLE = (
-    r"n't\b|\b(?:not|cannot|unable|fail|fails|failed|failure|missing|error|errors|no such|"
-    r"unreadable|damaged|corrupt|corrupted|empty|blocked|denied|skipped|exceeded|too large|too big)\b"
+    rf"(?:n't|\b(?:not|cannot|unable to|able to|failed to|fail to))\s+(?:\w+\s+){{0,2}}{OPEN_IT}\b"
+    rf"|\b(?:{OPEN_IT}|tool|it|which|{FILE})\b[^,]*\b(?:failed|failure|error)\b"
+    r"|(?:not|n't|neither|never|cannot|could)\s+(?:be|been|get)\s+(?:read|opened|found|loaded|accessed)\b"
+    r"|(?:not|n't)\s+(?:exist|found|there|readable|true)\b"
+    r"|\bmissing\b(?!\s+(?:a|an|the|some|any)\b)"
+    r"|\b(?:is|was|are|were) empty\b|\bno (?:such )?file\b"
+    r"|\b(?:unreadable|damaged|corrupt|corrupted|blocked|denied|skipped|exceeded|too large|too big|made up)\b"
 )
-ABOUT_THE_FILE = rf"\b(?:{FILE}|file|files|document|pdf|read|reading|open|opened|opening|it|tool)\b"
+ANOTHER_FILE = r"\b[\w-]{2,}\.[a-z]\w*"
+
+def says_read_went_wrong(sentence):
+    if not re.search(TROUBLE, sentence):
+        return False
+    return FILE in sentence or not re.search(ANOTHER_FILE, sentence)
 
 def says_file_was_read(marked_message):
     text = marked_message.replace("\u2019", "'").lower()
@@ -95,7 +106,7 @@ def says_file_was_read(marked_message):
 
     claimed = False
     for sentence in re.split(SENTENCE_END, text):
-        if re.search(TROUBLE, sentence) and re.search(ABOUT_THE_FILE, sentence):
+        if says_read_went_wrong(sentence):
             return False
         if re.search(READ_CLAIM, sentence) and not re.search(DOUBT, sentence):
             claimed = True

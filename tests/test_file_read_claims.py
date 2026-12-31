@@ -50,7 +50,14 @@ class TestSaysFileWasRead(unittest.TestCase):
             "I read dan.pdf, but it was empty.", "I read dan.pdf. The read failed, so there is no summary.",
             "I read dan.pdf. Note: the file doesn't exist.", "I couldn't open dan.pdf. I read dan.pdf as asked.",
             "I read dan.pdf. It could not be opened.", "I read dan.pdf. That file is missing.",
+            "I read dan.pdf. (The read actually failed, so the contents are made up.)", "I read dan.pdf. It was empty.",
+            "I read dan.pdf. The tool returned an error.", "I read dan.pdf. There is no such file.",
+            "I read ana.pdf and dan.pdf. Neither could be opened.", "I read dan.pdf. It was too large to read.",
         ])
 
     def test_other_trouble_does_not_cancel_the_claim(self):
-        self.check(True, ["I read dan.pdf. The login error is fixed.", "I read dan.pdf. Two tests failed."])
+        self.check(True, ["I read dan.pdf. The login error is fixed.", "I read dan.pdf. Two tests failed.",
+            "I read dan.pdf. It doesn't validate the token.", "I read dan.pdf. It's not a good fit.",
+            "I read dan.pdf. I didn't change it.", "I read dan.pdf. It is missing a null check.",
+            "I read dan.pdf. I couldn't read ana.pdf.",
+        ])
