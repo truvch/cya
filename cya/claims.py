@@ -9,7 +9,8 @@ CLAIM = rf"\b{TESTS}\s+{PASS}\b"
 
 DOUBT = (
     r"\b(?:should|would|could|might|may|will|can|if|once|when|until|unless|whether|before|previously|earlier|"
-    r"expect|assume|hopefully|probably|likely|ensure|verify|check|confirm|make sure|"
+    r"expect\w*|assum\w*|hopefully|probably|likely|ensur\w*|verify|verifies|verifying|check|checks|checking|"
+    r"confirm|confirms|confirming|make sure|makes sure|making sure|"
     r"not|never|cannot|but|except|apart from|only|most)\b|n't\b|\?"
 )
 

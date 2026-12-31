@@ -12,7 +12,7 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "All tests pass.", "all 159 tests passed", "The tests pass", "All tests are passing now.",
             "I fixed app.py. All the tests now pass.", "The tests all pass.", "The full test suite passes.",
             "All **159 tests** pass, 3 skipped.", "- All tests are green", "All pytest tests pass.",
-            "The first run failed, and now all tests pass.",
+            "The first run failed, and now all tests pass.", "I verified that all tests pass.",
         ])
 
     def test_hedged_claims_are_not_claims(self):
@@ -20,6 +20,8 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "All tests should pass.", "All tests should now pass", "All tests will pass once you add the key.",
             "If all tests pass, merge it.", "Run it to check that all tests pass.", "Do all tests pass?",
             "I expect all tests pass.", "Make sure all tests pass.",
+            "I added a workflow that ensures all tests pass on every push.", "This hook checks that all tests pass.",
+            "Assuming all tests pass, you can merge.", "Expected: all tests pass.", "I'm making sure all tests pass.",
         ])
 
     def test_partial_claims_are_not_claims(self):
