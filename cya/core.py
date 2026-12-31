@@ -205,23 +205,40 @@ def unnamed_failed_reads(events, message):
 
     return unnamed
 
+def most_important_first(lines):
+    ordered = []
+    for label in ["Problem", "Worth checking", "Not checked"]:
+        for line in lines:
+            if line.startswith(label):
+                ordered.append(line)
+
+    return ordered
+
 def check_message(path_to_log, message, prompt_id):
     try:
         events, bad_lines = list_events(path_to_log)
     except FileNotFoundError:
         return "Not checked: nothing has been recorded in this session."
 
+    events = events_for_prompt(events, prompt_id)
     lines = []
-    for file in unnamed_failed_reads(events_for_prompt(events, prompt_id), message):
+
+    tests_pass_line = check_tests_pass(events, message)
+    if tests_pass_line:
+        lines.append(tests_pass_line)
+
+    for file in unnamed_failed_reads(events, message):
         lines.append(f"Worth checking: the Read tool failed on {file_name(file)}, and the message doesn't name it.")
 
     for bad_line in bad_lines:
         lines.append(f"Not checked: log line {bad_line} could not be read.")
 
+    if not lines and says_all_tests_pass(message):
+        return "nothing to flag. checked: failed file reads, all tests pass"
     if not lines:
         return "nothing to flag. checked: failed file reads"
 
-    return "\n".join(lines)
+    return "\n".join(most_important_first(lines))
 
 def log_folder():
     return os.path.expanduser("~/.cya")

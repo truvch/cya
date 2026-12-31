@@ -560,6 +560,38 @@ class TestCheckMessage(unittest.TestCase):
 
         assert result == "Not checked: log line 2 could not be read."
 
+    def test_tests_pass_claim_is_in_the_report(self):
+        result = self.check([("C:/work/ana.pdf", "ok", "abc2")], "All tests pass.")
+
+        assert result == "Worth checking: the message says all tests pass, but no test run is recorded for this prompt."
+
+    def test_worth_checking_goes_before_not_checked(self):
+        npm = '{"action": "command", "target": "npm", "result": "ok", "prompt_id": "abc2"}\n'
+
+        result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "All tests pass.", npm)
+
+        assert result == "\n".join([
+            self.dan_failed,
+            "Not checked: the message says all tests pass, but a command may have run tests.",
+        ])
+
+    def test_claim_goes_before_failed_reads_with_the_same_label(self):
+        result = self.check([("C:/work/dan.pdf", "failed", "abc2")], "All tests pass.")
+
+        assert result.splitlines()[1] == self.dan_failed
+
+    def test_supported_claim_is_listed_as_checked(self):
+        passed = '{"action": "test", "target": "pytest", "result": "ok", "failures": 0, "prompt_id": "abc2"}\n'
+
+        result = self.check([], "All tests pass.", passed)
+
+        assert result == self.nothing_to_flag + ", all tests pass"
+
+    def test_test_run_in_another_prompt_does_not_support_the_claim(self):
+        passed = '{"action": "test", "target": "pytest", "result": "ok", "failures": 0, "prompt_id": "abc1"}\n'
+
+        assert "no test run is recorded for this prompt" in self.check([], "All tests pass.", passed)
+
     def test_missing_log_is_not_checked(self):
         result = check_message("tests/data/no_such_log.jsonl", "All done.", "abc2")
 
