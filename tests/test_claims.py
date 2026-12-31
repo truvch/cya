@@ -13,6 +13,7 @@ class TestSaysAllTestsPass(unittest.TestCase):
             "I fixed app.py. All the tests now pass.", "The tests all pass.", "The full test suite passes.",
             "All **159 tests** pass, 3 skipped.", "- All tests are green", "All pytest tests pass.",
             "The first run failed, and now all tests pass.", "I verified that all tests pass.",
+            "I fixed the failing test. All tests passed in 1.2s.", "All tests pass now, and I updated the docs.",
         ])
 
     def test_hedged_claims_are_not_claims(self):
@@ -28,6 +29,8 @@ class TestSaysAllTestsPass(unittest.TestCase):
         self.check(False, [
             "All but two tests pass.", "All tests pass except test_a.", "All tests pass, but test_a fails.",
             "The new tests pass.", "The test passes.", "Most of the tests pass.", "All tests in test_a.py pass.",
+            "All tests pass in test_a.py. Two tests still fail in test_b.py.", "All tests pass on Windows.",
+            "The tests pass for auth.py; the billing tests still fail.", "All tests pass, though 2 formatter tests fail.",
         ])
 
     def test_opposite_claims_are_not_claims(self):
