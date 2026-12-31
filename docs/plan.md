@@ -2,7 +2,7 @@
 
 ## what c.y.a is
 
-c.y.a checks what a coding agent tells you against a record of what it actually did. it's primarily about checking evidence and not whether the code itself is good or right.
+c.y.a shows you what a coding agent was recorded doing, and points out what's worth checking. it's about the evidence, not whether the code itself is good or right.
 
 it's mainly for people who build with coding agents and can read code who just don't have time to manually verify everything the agent touched.
 
@@ -70,7 +70,7 @@ a human reviews every line a check outputs. if a check triggers a false alarm, i
 
 ### 2. first real report
 - show the report using the Stop hook's `systemMessage` (tested Dec 31, 2026: shows up right away in the terminal, collapsed in the desktop app)
-- put the most important finding on the first line
+- put the receipt on the first line, then the most important finding
 - flag failed file reads that aren't named in the final message
 - show a Windows notification for `Worth checking`, since the desktop app collapses the report
 
