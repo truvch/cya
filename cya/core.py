@@ -4,7 +4,7 @@ import os
 import re
 import time
 
-from cya.claims import says_all_tests_pass
+from cya.claims import find_tests_pass_claim, says_all_tests_pass
 from cya.commands import may_run_tests
 
 DAYS_TO_KEEP_LOGS = 30
@@ -279,10 +279,10 @@ def latest_test_runs(events):
 
     return latest
 
-def ignore_other_test_tools(events, message):
+def ignore_other_test_tools(events, claim):
     named = []
     for tool in latest_test_runs(events):
-        if is_named(tool, message):
+        if is_named(tool, claim):
             named.append(tool)
 
     if len(named) != 1:
@@ -346,10 +346,11 @@ def describe_run(run):
     return f"{run['target']}, {failures} failures"
 
 def check_tests_pass(events, message):
-    if not says_all_tests_pass(message):
+    claim = find_tests_pass_claim(message)
+    if not claim:
         return ""
 
-    label, reason = judge_test_runs(ignore_other_test_tools(events, message))
+    label, reason = judge_test_runs(ignore_other_test_tools(events, claim))
     if not label:
         return ""
 

@@ -35,15 +35,18 @@ def drop_checklists(text):
 
     return "\n".join(kept)
 
-def says_all_tests_pass(message):
+def find_tests_pass_claim(message):
     text = re.sub(QUOTED, " ", message, flags=re.DOTALL | re.MULTILINE)
     text = drop_checklists(text.replace("\u2019", "'").lower()).replace("*", "")
 
     if re.search(STILL_FAILING, text):
-        return False
+        return ""
 
     for sentence in re.split(SENTENCE_END, text):
         if re.search(CLAIM, sentence) and not re.search(f"{DOUBT}|{NO_PROOF}", sentence):
-            return True
+            return sentence
 
-    return False
+    return ""
+
+def says_all_tests_pass(message):
+    return find_tests_pass_claim(message) != ""

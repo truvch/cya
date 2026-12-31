@@ -77,3 +77,7 @@ class TestCheckTestsPass(unittest.TestCase):
         self.check("", events, "All pytest tests pass.")
         self.check(FAILED, events, "All unittest tests pass.")
         self.check(DISAGREE, events, "All tests pass. I used pytest and unittest.")
+
+    def test_tool_named_outside_the_claim_changes_nothing(self):
+        self.check("", [ran("pytest"), edited(), ran("unittest")], "I removed the pytest helper. All tests pass.")
+        self.check(DISAGREE, [ran("pytest", 2), ran("unittest")], "pytest was missing at first. All tests pass.")
