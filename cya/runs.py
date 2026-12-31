@@ -5,7 +5,8 @@ from cya.commands import drop_leading_cd, program_name
 PYTHON = r"python[\d.]*|py"
 TEST_TOOLS = ("unittest", "pytest")
 
-UNITTEST_RAN = r"^Ran [1-9]\d* tests? in "
+UNITTEST_RAN = r"^Ran (\d+) tests? in "
+UNITTEST_SKIPPED = r"skipped=(\d+)"
 UNITTEST_SUMMARY = r"^(?:OK|FAILED)(?: \(.*\))?$"
 UNITTEST_FAILURES = r"(?:(?<!expected )failures|errors|unexpected successes)=(\d+)"
 
@@ -42,9 +43,12 @@ def add_up(pattern, summary):
 def count_failures(tool, output):
     if tool == "unittest":
         summary = find_one(UNITTEST_SUMMARY, output)
-        if not summary or not find_one(UNITTEST_RAN, output):
+        ran = add_up(UNITTEST_RAN, find_one(UNITTEST_RAN, output).strip())
+        skipped = add_up(UNITTEST_SKIPPED, summary)
+        failures = add_up(UNITTEST_FAILURES, summary)
+        if not summary or (not failures and ran <= skipped):
             return None
-        return add_up(UNITTEST_FAILURES, summary)
+        return failures
 
     summary = find_one(PYTEST_SUMMARY, output)
     failures = add_up(PYTEST_FAILURES, summary)

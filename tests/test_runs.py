@@ -61,6 +61,7 @@ class TestCountFailures(unittest.TestCase):
             ("Ran 0 tests in 0.000s\n\nOK", None),
             ("Ran 0 tests in 0.000s\n\nNO TESTS RAN", None),
             (RAN + "OK" + RAN + "FAILED (failures=1)", None),
+            (RAN + "OK (skipped=5)", None),
         ])
         self.check("pytest", [
             ("", None),
