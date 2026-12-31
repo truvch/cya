@@ -20,6 +20,8 @@ LIST_ITEM = r"\s*(?:[-*+]|\d+\.)\s"
 UNTICKED = r"\s*[-*+]\s+\[ \]"
 TO_DO = r"\b(?:checklist|plan|steps|todo|to do|criteria|requirements|goals?)\b"
 
+NO_PROOF = rf"\b(?:no|nothing|without)\b.*{TESTS}"
+
 def drop_checklists(text):
     kept = []
     introduction = ""
@@ -41,7 +43,7 @@ def says_all_tests_pass(message):
         return False
 
     for sentence in re.split(SENTENCE_END, text):
-        if re.search(CLAIM, sentence) and not re.search(DOUBT, sentence):
+        if re.search(CLAIM, sentence) and not re.search(f"{DOUBT}|{NO_PROOF}", sentence):
             return True
 
     return False
