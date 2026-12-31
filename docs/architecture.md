@@ -60,16 +60,18 @@ the recorder looks at content only to find facts, program names and test results
 ## how a check works
 
 1. the agent finishes, and Claude Code runs `python -m cya.claude_code` with a `Stop` event on stdin. the event has the session id, the prompt id and the final message.
-2. the Stop hook passes the log path, the message and the prompt id to `check_failed_reads`. if the prompt id or the message is missing, it says `Not checked` instead.
-3. `check_failed_reads` returns the report as text.
+2. the Stop hook passes the log path, the message and the prompt id to `check_message`. if the prompt id or the message is missing, it says `Not checked` instead.
+3. `check_message` returns the report as text.
 4. the hook prints it as `systemMessage`, and Claude Code shows it to the user.
 
-what `check_failed_reads` does with each read in this prompt:
+what `check_message` does with each read in this prompt:
 
 - it worked: nothing to report
 - it failed, and a later read of the same file worked: nothing to report
 - it failed, and the message names the file: nothing to report
 - it failed otherwise: `Worth checking`
+
+if the message clearly says all tests pass, `check_message` also compares that with the test runs, edits and commands in this prompt. the rules are in step 4 of the [plan](plan.md).
 
 "later" means further down the log. damaged log lines and a missing log are reported as `Not checked`. the exact wording and the rules for matching file names are in the [spec](spec.md).
 
