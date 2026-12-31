@@ -41,6 +41,7 @@ class TestSaysAllTestsPass(unittest.TestCase):
         self.check(False, [
             "Before merging, make sure:\n- All tests pass\n- Docs are updated",
             "## Checklist\n\n- Docs are updated\n- All tests pass", "Test plan:\n1. All tests pass", "- [ ] All tests pass",
+            "- [ ] Check the PR:\n  - All tests pass", "## Verification\n- All tests pass", "Expected:\nAll tests pass.",
         ])
 
     def test_claims_inside_other_statements_are_not_claims(self):

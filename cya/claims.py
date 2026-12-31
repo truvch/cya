@@ -24,7 +24,7 @@ DOUBT = (
 
 LIST_ITEM = r"\s*(?:[-*+]|\d+\.)\s"
 UNTICKED = r"\s*[-*+]\s+\[ \]"
-TO_DO = r"\b(?:checklist|plan|steps|todo|to do|criteria|requirements|goals?)\b"
+TO_DO = r"\b(?:checklist|plan|steps|todo|to do|verification|criteria|requirements|goals?)\b"
 
 NO_PROOF = rf"\b(?:no|nothing|without)\b.*{TESTS}"
 
@@ -32,12 +32,16 @@ def drop_checklists(text):
     kept = []
     introduction = ""
     for line in text.splitlines():
-        if not re.match(LIST_ITEM, line):
-            if line.strip():
-                introduction = line
+        if re.match(UNTICKED, line):
+            introduction = "checklist"
+            continue
+
+        is_item = re.match(LIST_ITEM, line)
+        introduced = is_item or introduction.endswith(":")
+        if not introduced or not re.search(f"{DOUBT}|{TO_DO}", introduction):
             kept.append(line)
-        elif not re.match(UNTICKED, line) and not re.search(f"{DOUBT}|{TO_DO}", introduction):
-            kept.append(line)
+        if line.strip() and not is_item:
+            introduction = line.strip()
 
     return "\n".join(kept)
 
