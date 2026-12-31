@@ -184,3 +184,46 @@ class TestUninstall(InstallTestCase):
             _, output = self.run_command("uninstall")
 
         assert "normal terminal" in output
+
+
+class TestStatus(InstallTestCase):
+    def test_status_before_and_after_install(self):
+        assert "hooks: not connected" in self.run_command("status")[1]
+
+        self.run_command("install")
+
+        assert "hooks: connected" in self.run_command("status")[1]
+
+    def test_status_says_when_the_hooks_use_another_python(self):
+        with patch("cya.claude_settings.sys.executable", "C:/old/python.exe"):
+            self.run_command("install")
+
+        assert "hooks: out of date. run `cya install` again." in self.run_command("status")[1]
+
+    def test_status_names_the_notification_sender(self):
+        for platform, registered, expected in [
+            ("win32", True, "notifications: from C.Y.A"),
+            ("win32", False, "notifications: from PowerShell"),
+            ("linux", False, "notifications: only on Windows"),
+        ]:
+            with patch("cya.__main__.sys.platform", platform), patch("cya.__main__.is_registered", return_value=registered):
+                assert expected in self.run_command("status")[1], expected
+
+    def test_status_counts_the_logs(self):
+        with patch("cya.__main__.list_logs", return_value=["a.jsonl", "b.jsonl"]):
+            assert "logs: 2" in self.run_command("status")[1]
+
+    def test_status_changes_nothing(self):
+        self.write('{"model":   "opus"}')
+
+        self.run_command("status")
+
+        assert self.read() == '{"model":   "opus"}'
+
+    def test_status_says_when_the_settings_cannot_be_understood(self):
+        self.write("{")
+
+        exit_code, output = self.run_command("status")
+
+        assert exit_code == 1
+        assert "hooks: unknown" in output

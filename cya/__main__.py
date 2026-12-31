@@ -1,8 +1,8 @@
 import sys
 
-from cya.claude_settings import connect, disconnect, in_desktop_app, settings_path
+from cya.claude_settings import connect, connection_status, disconnect, in_desktop_app, settings_path
 from cya.core import delete_logs, list_logs, log_folder
-from cya.windows_sender import register, unregister
+from cya.windows_sender import is_registered, register, unregister
 
 def clear():
     found = len(list_logs(log_folder()))
@@ -54,15 +54,37 @@ def uninstall():
     print("your logs are still there. `cya clear` deletes them.")
     return 0
 
+def sender_status():
+    if sys.platform != "win32":
+        return "only on Windows"
+    if is_registered():
+        return "from C.Y.A"
+    return "from PowerShell"
+
+def status():
+    exit_code = 0
+    try:
+        hooks = connection_status()
+    except (OSError, ValueError) as error:
+        hooks = f"unknown, {settings_path()} could not be used ({error})."
+        exit_code = 1
+
+    print(f"hooks: {hooks}")
+    print(f"notifications: {sender_status()}")
+    print(f"logs: {len(list_logs(log_folder()))}")
+    return exit_code
+
 def main(arguments):
-    if arguments not in (["install"], ["uninstall"], ["clear"]):
-        print("usage: cya install | uninstall | clear")
+    if arguments not in (["install"], ["status"], ["uninstall"], ["clear"]):
+        print("usage: cya install | status | uninstall | clear")
         return 1
 
     if arguments == ["clear"]:
         return clear()
     if arguments == ["install"]:
         return install()
+    if arguments == ["status"]:
+        return status()
 
     return uninstall()
 

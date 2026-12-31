@@ -102,3 +102,11 @@ def disconnect():
     cleaned = without_cya_hooks(settings)
     if cleaned != settings:
         save_settings(cleaned)
+
+def connection_status():
+    settings = load_settings()
+    if settings == without_cya_hooks(settings):
+        return "not connected"
+    if settings != with_cya_hooks(settings):
+        return "out of date. run `cya install` again."
+    return "connected"
