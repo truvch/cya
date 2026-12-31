@@ -190,6 +190,14 @@ class TestCommandToEvent(unittest.TestCase):
 
             assert event["target"] == "unknown", error
 
+    def test_shell_error_shown_by_a_program_that_cannot_run_tests_changes_nothing(self):
+        record = {
+            **COMMAND_WORKED, "tool_input": {"command": "git diff"},
+            "tool_response": {"stdout": "+bash: line 1: hunter2: command not found"},
+        }
+
+        assert record_to_event(record)["target"] == "git"
+
     def test_part_of_a_chain_that_never_started_is_unknown(self):
         for response in [
             {"stdout": "a.py", "stderr": "/usr/bin/bash: line 1: hunter2: command not found"},

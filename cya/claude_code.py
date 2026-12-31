@@ -3,7 +3,7 @@ import re
 import sys
 import os 
 
-from cya.commands import UNKNOWN, program_name, split_command
+from cya.commands import UNKNOWN, may_run_tests, program_name, split_command
 from cya.core import check_message, delete_old_logs, log_folder, save_event
 from cya.notify import notify
 from cya.runs import count_failures, find_test_tool
@@ -91,10 +91,11 @@ def command_event(record):
     if test_tool:
         return test_run_event(record, test_tool)
 
-    if not command_started(record):
+    program = program_name(command)
+    if may_run_tests(program) and not command_started(record):
         return new_event(record, "command", UNKNOWN)
 
-    return new_event(record, "command", program_name(command))
+    return new_event(record, "command", program)
 
 def record_to_event(record):
     tool_name = record.get("tool_name")
